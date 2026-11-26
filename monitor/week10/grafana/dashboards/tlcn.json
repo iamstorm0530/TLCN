@@ -1,0 +1,151 @@
+{
+  "uid": "tlcn-week10",
+  "title": "TLCN Security Lab Week 10",
+  "schemaVersion": 39,
+  "version": 2,
+  "editable": false,
+  "refresh": "10s",
+  "time": {
+    "from": "now-1h",
+    "to": "now"
+  },
+  "tags": [
+    "TLCN",
+    "pilot"
+  ],
+  "panels": [
+    {
+      "id": 1,
+      "title": "Detection results and votes",
+      "type": "logs",
+      "gridPos": {
+        "x": 0,
+        "y": 0,
+        "w": 12,
+        "h": 10
+      },
+      "datasource": {
+        "type": "loki",
+        "uid": "tlcn-loki"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "{job=\"tlcn\",kind=\"detection\"} | json",
+          "queryType": "range"
+        }
+      ],
+      "options": {
+        "showTime": true,
+        "wrapLogMessage": true
+      }
+    },
+    {
+      "id": 2,
+      "title": "Hard voting alerts",
+      "type": "logs",
+      "gridPos": {
+        "x": 12,
+        "y": 0,
+        "w": 12,
+        "h": 10
+      },
+      "datasource": {
+        "type": "loki",
+        "uid": "tlcn-loki"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "{job=\"tlcn\",kind=\"detection\"} | json | hard_voting = 1",
+          "queryType": "range"
+        }
+      ],
+      "options": {
+        "showTime": true,
+        "wrapLogMessage": true
+      }
+    },
+    {
+      "id": 3,
+      "title": "Soft voting alerts",
+      "type": "logs",
+      "gridPos": {
+        "x": 0,
+        "y": 10,
+        "w": 12,
+        "h": 10
+      },
+      "datasource": {
+        "type": "loki",
+        "uid": "tlcn-loki"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "{job=\"tlcn\",kind=\"detection\"} | json | soft_voting = 1",
+          "queryType": "range"
+        }
+      ],
+      "options": {
+        "showTime": true,
+        "wrapLogMessage": true
+      }
+    },
+    {
+      "id": 4,
+      "title": "Processing latency seconds",
+      "type": "timeseries",
+      "gridPos": {
+        "x": 12,
+        "y": 10,
+        "w": 12,
+        "h": 10
+      },
+      "datasource": {
+        "type": "loki",
+        "uid": "tlcn-loki"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "quantile_over_time(0.95, {job=\"tlcn\",kind=\"detection\"} | json | unwrap processing_latency_seconds [5m])",
+          "queryType": "range"
+        }
+      ],
+      "options": {
+        "showTime": true,
+        "wrapLogMessage": true
+      }
+    },
+    {
+      "id": 5,
+      "title": "Normalized source logs with raw message",
+      "type": "logs",
+      "gridPos": {
+        "x": 0,
+        "y": 20,
+        "w": 24,
+        "h": 10
+      },
+      "datasource": {
+        "type": "loki",
+        "uid": "tlcn-loki"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "{job=\"tlcn\",kind=\"event\"} | json",
+          "queryType": "range"
+        }
+      ],
+      "options": {
+        "showTime": true,
+        "wrapLogMessage": true
+      }
+    }
+  ],
+  "annotations": {
+    "list": []
+  }
+}
