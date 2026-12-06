@@ -221,6 +221,22 @@ TEST="$HOME/tlcn/evaluation/final_test/MA_CHIEN_DICH"
 
 Không tạo `review_status=reviewed_by_independent_member` từ nhãn ứng viên của script. Người duyệt độc lập cần đối chiếu manifest và log gốc trước khi khóa tệp nhãn. Các cửa sổ trượt trong tập test có thể dùng chung sự kiện, nên số cửa sổ không đồng nghĩa số lần chạy độc lập.
 
+Để chuẩn bị một chiến dịch mới mà **không gọi lại `prepare_pilot.py` và không thay active model**, chuyển manifest từ Kali và Ubuntu Server vào `runtime/manifests/attacker/<campaign>/` và `runtime/manifests/server/<campaign>/`, rồi tạo gói ứng viên từ SQLite:
+
+```bash
+cd ~/tlcn/evaluation
+CAMPAIGN=MA_CHIEN_DICH
+../.venv/bin/python prepare_final_review.py --campaign "$CAMPAIGN" --repeats 10 \
+  --attacker-manifest "../runtime/manifests/attacker/$CAMPAIGN" \
+  --server-manifest "../runtime/manifests/server/$CAMPAIGN" \
+  --output "../runtime/review_packets/final_candidate_$CAMPAIGN"
+../.venv/bin/python probe_final_candidate.py \
+  --packet "../runtime/review_packets/final_candidate_$CAMPAIGN" \
+  --shadow "../runtime/learning/normal_5000_candidates/MA_UNG_VIEN/models.joblib"
+```
+
+`review_template.csv` được để trống ở các cột Human. Sau khi người độc lập đối chiếu toàn bộ log và manifest, lưu bảng đã điền thành một tệp riêng, rồi mới chạy `freeze_final_review.py --packet ... --review ... --output ...`. Công cụ từ chối dòng thiếu nhãn, tên người duyệt, lý do hoặc trạng thái độc lập. `probe_final_candidate.py` chỉ đếm cờ trên nhãn **gợi ý** để ưu tiên rà soát, không tính chỉ số nghiệm thu.
+
 `monitor/evaluation/build_review_packet.py` tạo gói bằng chứng pilot và template review từ campaign đã có `windows.jsonl`, `labels.jsonl` và `review.csv`. Ví dụ cú pháp, chỉ chạy khi đã có các file đầu vào:
 
 ```bash
