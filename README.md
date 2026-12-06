@@ -109,7 +109,7 @@ Chạy tại `~/tlcn/runtime`:
 ../.venv/bin/python show.py --section live
 ```
 
-`summary`, `models` và `voting` đọc kết quả **pilot validation** trong `active/summary.json`; không tự trở thành kết quả test độc lập. `labels` cho biết nhãn ứng viên và mục cần rà soát. `live` cho thấy trạng thái detector cùng các cửa sổ gần nhất. Phần `progress` trong bản mã nguồn này là chỉ báo ứng viên theo thiết kế cũ, không dùng riêng nó để kết luận đã có 5.000 cửa sổ Normal được duyệt. Xem trạng thái triển khai thực tế trong `live/status.json` và biên nhận đánh giá trên VM.
+`summary`, `models` và `voting` đọc kết quả **pilot validation** trong `active/summary.json`; không tự trở thành kết quả test độc lập. `labels` cho biết nhãn ứng viên và mục cần rà soát. `live` cho thấy trạng thái detector cùng các cửa sổ gần nhất. `progress` kiểm tra checksum và mã cửa sổ của gói nhãn Human đã đóng băng trong `runtime/review_packets/`; nó chỉ báo số cửa sổ được gán nhãn, không suy ra chất lượng phát hiện hoặc số quan sát độc lập. Xem trạng thái triển khai thực tế trong `live/status.json` và biên nhận đánh giá trên VM.
 
 ### Công cụ nào dùng ở bước nào?
 
@@ -194,6 +194,32 @@ RUN_ID="NORMAL_REVIEW_$(date -u +%Y%m%dT%H%M%SZ)"
 ```
 
 Kiểm toán kỹ thuật có thể xác định mẫu dịch vụ thường lệ và trường hợp cần điều tra, nhưng kết quả AI-assisted vẫn **không phải 5.000 nhãn Human độc lập**. Cửa sổ trượt dùng lại event nên cũng không phải 5.000 quan sát độc lập. Người duyệt phải xem bằng chứng, ghi kết luận và lý do theo quy trình nhãn riêng trước khi dùng làm Ground Truth. Không sửa nhãn gốc hoặc log để làm đẹp chỉ số.
+
+Sau khi có gói Human review và checksum được khóa, `monitor/evaluation/train_normal_shadow.py` tái dựng cửa sổ từ SQLite, kiểm tra từng `window_id` và hash sự kiện, bỏ các cửa sổ chồng lấn rồi chia theo thời gian thành train, calibration và diagnostic. Script dùng tham số mô hình từ pilot cũ nhưng fit lại baseline, scaler và ba mô hình trên train Normal. Ngưỡng được hiệu chỉnh bằng calibration Normal; diagnostic chỉ cho biết số cờ sai trên Normal. Mô hình mới được lưu riêng trong `runtime/learning/normal_5000_candidates/`, **không thay `runtime/active/models.joblib`**. Chỉ chạy khi đã có gói nhãn Human hoàn chỉnh trong VM:
+
+```bash
+cd ~/tlcn/runtime
+../.venv/bin/python show.py --section progress
+cd ~/tlcn/evaluation
+../.venv/bin/python train_normal_shadow.py
+```
+
+Không dùng số cờ trên Normal để công bố recall, precision hoặc F1 phát hiện tấn công. Cần một chiến dịch S1–S5 mới sau khi khóa model, nhãn độc lập và chia tập không giao thoa trước khi đánh giá cuối hoặc cân nhắc đổi model đang chạy.
+
+Khi chiến dịch mới đã có `windows.jsonl`, `labels.jsonl` được người độc lập duyệt và `freeze.json` chứa SHA-256 của hai tệp, chấm ứng viên bằng `monitor/evaluation/evaluate_normal_shadow.py`. Script kiểm tra nguồn của 5.000 cửa sổ Normal, tính toàn vẹn dữ liệu test, nhãn Human, thời gian và sự kiện không giao thoa. Kết quả lưu trong thư mục riêng và không kích hoạt mô hình:
+
+```bash
+cd ~/tlcn/evaluation
+CANDIDATE="$HOME/tlcn/runtime/learning/normal_5000_candidates/MA_UNG_VIEN"
+TEST="$HOME/tlcn/evaluation/final_test/MA_CHIEN_DICH"
+../.venv/bin/python evaluate_normal_shadow.py \
+  --model "$CANDIDATE/models.joblib" \
+  --candidate-summary "$CANDIDATE/summary.json" \
+  --windows "$TEST/windows.jsonl" --labels "$TEST/labels.jsonl" \
+  --test-freeze "$TEST/freeze.json" --output "$TEST/evaluation"
+```
+
+Không tạo `review_status=reviewed_by_independent_member` từ nhãn ứng viên của script. Người duyệt độc lập cần đối chiếu manifest và log gốc trước khi khóa tệp nhãn. Các cửa sổ trượt trong tập test có thể dùng chung sự kiện, nên số cửa sổ không đồng nghĩa số lần chạy độc lập.
 
 `monitor/evaluation/build_review_packet.py` tạo gói bằng chứng pilot và template review từ campaign đã có `windows.jsonl`, `labels.jsonl` và `review.csv`. Ví dụ cú pháp, chỉ chạy khi đã có các file đầu vào:
 
