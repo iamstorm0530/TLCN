@@ -1,11 +1,14 @@
 """Exclusion checks for a candidate-only SSH/sudo review packet."""
 import sys
+import hashlib
+import json
+import tempfile
 import unittest
 from datetime import datetime, timezone
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "evaluation"))
-from prepare_auth_normal_review import choose  # noqa: E402
+from prepare_auth_normal_review import choose, frozen_auth_event_ids  # noqa: E402
 
 
 def window(window_id, start, event_id):
@@ -17,6 +20,21 @@ def window(window_id, start, event_id):
 
 
 class AuthCandidateSelectionTest(unittest.TestCase):
+    def test_prior_frozen_review_events_require_matching_hash(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            source = root / "windows.jsonl"
+            source.write_text(json.dumps({"events": [{"event_id": "prior"}]}) + "\n",
+                              encoding="utf-8")
+            report = {"status": "independent_human_auth_review_frozen",
+                      "sha256": {"windows.jsonl": hashlib.sha256(source.read_bytes()).hexdigest()}}
+            (root / "freeze.json").write_text(json.dumps(report), encoding="utf-8")
+            self.assertEqual(frozen_auth_event_ids(root), {"prior"})
+            source.write_text(json.dumps({"events": [{"event_id": "changed"}]}) + "\n",
+                              encoding="utf-8")
+            with self.assertRaisesRegex(ValueError, "checksum mismatch"):
+                frozen_auth_event_ids(root)
+
     def test_training_test_manifest_and_window_overlap_are_excluded(self):
         rows = [
             window("training", "2026-12-01T00:00:00Z", "trained"),

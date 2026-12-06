@@ -29,6 +29,17 @@ def event_digest(window: dict) -> str:
     return hashlib.sha256("\n".join(ids).encode()).hexdigest()
 
 
+def frozen_auth_event_ids(frozen: Path) -> set[str]:
+    report = json.loads((frozen / "freeze.json").read_text(encoding="utf-8"))
+    if report.get("status") != "independent_human_auth_review_frozen":
+        raise ValueError("Expected a frozen Human auth review to exclude")
+    for name, expected in report["sha256"].items():
+        if digest(frozen / name) != expected:
+            raise ValueError("Previously reviewed auth packet checksum mismatch: " + name)
+    previous = read_jsonl(frozen / "windows.jsonl")
+    return {event["event_id"] for window in previous for event in window["events"]}
+
+
 def choose(all_windows: list[dict], training_ids: set[str],
            heldout_event_ids: set[str], intervals: list[tuple],
            guard_seconds: int = 60) -> tuple[list[dict], dict]:
@@ -69,7 +80,8 @@ def choose(all_windows: list[dict], training_ids: set[str],
 
 def prepare(source: Path, training_csv: Path, training_freeze: Path,
             heldout_windows: Path, heldout_freeze: Path,
-            manifests_dir: Path, output: Path) -> dict:
+            manifests_dir: Path, output: Path,
+            exclude_frozen: Path | None = None) -> dict:
     training_hash = json.loads(training_freeze.read_text(encoding="utf-8"))[
         "source_sha256"]["candidates_csv"]
     test_hash = json.loads(heldout_freeze.read_text(encoding="utf-8"))[
@@ -85,6 +97,8 @@ def prepare(source: Path, training_csv: Path, training_freeze: Path,
         raise ValueError("Held-out test is empty")
     heldout_events = {event["event_id"] for window in heldout
                       for event in window["events"]}
+    if exclude_frozen is not None:
+        heldout_events.update(frozen_auth_event_ids(exclude_frozen))
     intervals = []
     for path in manifests_dir.rglob("*.json"):
         item = json.loads(path.read_text(encoding="utf-8"))
@@ -123,8 +137,10 @@ def prepare(source: Path, training_csv: Path, training_freeze: Path,
             })
     report = {
         "status": "candidate_only_pending_independent_human_review",
-        "selection": "SSH or sudo source log, disjoint from reviewed training and held-out test events,"
+        "selection": "SSH or sudo source log, disjoint from reviewed training, held-out test and prior auth review events,"
                      " at least 60 seconds from known manifest intervals, nonoverlapping per host",
+        "excluded_prior_auth_review_sha256": digest(exclude_frozen / "freeze.json")
+            if exclude_frozen is not None else None,
         "counts": counts,
         "manifest_intervals_checked": len(intervals),
         "source_event_rows": len(source_events),
@@ -157,11 +173,14 @@ def main() -> None:
     parser.add_argument("--heldout-freeze", type=Path,
                         default=RUNTIME / "review_packets/final_test_20261207_A_44/freeze.json")
     parser.add_argument("--manifests-dir", type=Path, default=RUNTIME / "manifests")
+    parser.add_argument("--exclude-frozen", type=Path,
+                        help="Previously frozen Human auth review whose events must be excluded")
     parser.add_argument("--output", type=Path, required=True)
     args = parser.parse_args()
     print(json.dumps(prepare(args.source, args.training_csv, args.training_freeze,
                              args.heldout_windows, args.heldout_freeze,
-                             args.manifests_dir, args.output), ensure_ascii=False, indent=2))
+                             args.manifests_dir, args.output,
+                             args.exclude_frozen), ensure_ascii=False, indent=2))
 
 
 if __name__ == "__main__":

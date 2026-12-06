@@ -237,6 +237,30 @@ PACKET="$HOME/tlcn/runtime/review_packets/normal_auth_candidate_MA_DOT"
 
 Hai chính sách trên là phép so sánh phát triển. `exclude` giữ các cửa sổ Human Normal có lỗi dịch vụ hoặc sudo ngoài tập fit và calibration. `include` đưa một phần chúng vào fit/calibration và giữ một phần để kiểm tra. Cả hai dùng tham số KNN/OCSVM từ pilot, chỉ fit baseline và scaler trên train, kiểm tra không trùng `event_id`, hiệu chỉnh ngưỡng trên Normal calibration và ghi số cờ của từng nhóm vào `runtime/learning/auth_review_candidates/`. Chúng không thay model đang chạy. Nếu cửa sổ Normal khó vẫn bị gắn cờ hoặc chưa có chiến dịch mới chưa từng dùng trong phát triển, chưa được kết luận mô hình đã khắc phục cảnh báo nhầm hay đạt nghiệm thu.
 
+Để thu thêm trường hợp `sudo` hợp lệ nhưng thiếu phiên xác thực, script `server/scenarios/benign_auth_controls.py` chạy tối đa 12 lần lệnh chỉ đọc `sudo -n /usr/bin/true`, cách nhau ít nhất 60 giây. Script không nhập mật khẩu, không sửa cấu hình hoặc dịch vụ, và ghi manifest `pending_human_review` vào `~/tlcn/scenarios/control_results/`. Đây chỉ là **ứng viên hoạt động bình thường**. Sau khi log đã tới Monitoring Server, tạo gói mới bằng cách loại cả 61 cửa sổ đã duyệt trước đó. Đặt bản sao manifest kiểm soát trong thư mục `controls/` của gói mới, ngoài `runtime/manifests/` vì thư mục đó được dùng để loại khoảng thời gian của kịch bản tấn công.
+
+```bash
+# Trên Ubuntu Server, chạy bằng tài khoản ubuntu.
+cd ~/tlcn/scenarios
+python3 benign_auth_controls.py --campaign MA_KIEM_SOAT --repeats 8 --spacing 65
+
+# Trên Monitoring Server, tạo PACKET trước rồi chuyển manifest vào PACKET/controls/.
+cd ~/tlcn/evaluation
+PACKET="$HOME/tlcn/runtime/review_packets/normal_auth_candidate_MA_KIEM_SOAT"
+../.venv/bin/python prepare_auth_normal_review.py \
+  --exclude-frozen "$HOME/tlcn/runtime/review_packets/normal_auth_candidate_20261207_A_v2/human_freeze_20261207" \
+  --output "$PACKET"
+# Chép các tệp JSON từ ~/tlcn/scenarios/control_results/MA_KIEM_SOAT/
+# trên Ubuntu Server vào "$PACKET/controls/" trước khi chạy lệnh tiếp theo.
+../.venv/bin/python verify_auth_controls.py \
+  --packet "$PACKET" --manifests "$PACKET/controls" \
+  --output "$PACKET/control_coverage.json"
+../.venv/bin/python render_auth_review_evidence.py \
+  --packet "$PACKET" --output "$PACKET/log_evidence.html"
+```
+
+`control_coverage.json` chỉ xác nhận có log khớp từng lượt, còn `log_evidence.html` giúp đọc log gốc theo `window_id`. Chỉ người duyệt độc lập mới được điền nhãn, tên và lý do trong `review_template.csv`. Không được suy ra nhãn Normal từ việc script chạy đúng hoặc từ kết quả AI.
+
 Khi chiến dịch mới đã có `windows.jsonl`, `labels.jsonl` được người độc lập duyệt và `freeze.json` chứa SHA-256 của hai tệp, chấm ứng viên bằng `monitor/evaluation/evaluate_normal_shadow.py`. Script kiểm tra nguồn của 5.000 cửa sổ Normal, tính toàn vẹn dữ liệu test, nhãn Human, thời gian và sự kiện không giao thoa. Kết quả lưu trong thư mục riêng và không kích hoạt mô hình:
 
 ```bash
