@@ -48,9 +48,9 @@ Các thư mục quan trọng:
 
 Trên máy ảo còn có các thư mục dữ liệu không nằm trong Git: `data/`, `runtime/active/`, `runtime/live/`, `runtime/results/`, `runtime/manifests/`, `runtime/learning/`, các gói review và dữ liệu Grafana/Loki. `active/` chứa mô hình hiện được triển khai; `live/` chứa trạng thái thu thập và chấm điểm. Không sao chép các thư mục này vào repository.
 
-## 3. Cài môi trường để đọc mã và chạy kiểm thử
+## 3. Cài môi trường và chạy kiểm thử
 
-Trên Linux hoặc Codex Cloud, tại gốc repository:
+**Trên bản GitHub/Codex Cloud:** chạy tại gốc repository, nơi có `README.md`, `monitor/` và `requirements-dev.txt`. Thư mục `monitor/` ở đây chỉ dùng để phân biệt mã nguồn của ba máy ảo trong Git:
 
 ```bash
 python3 -m venv .venv
@@ -59,6 +59,15 @@ cd monitor
 ../.venv/bin/python -m unittest discover -s tests -q
 cd runtime
 ../../.venv/bin/python -m unittest test_week10 test_ai_assistant test_alert_notifier test_human_review -q
+```
+
+**Trên Monitoring Server đang chạy:** mã trong `monitor/` của Git đã được đặt trực tiếp tại `~/tlcn/`. Máy ảo **không có** `~/tlcn/monitor/`; môi trường ảo ở `~/tlcn/.venv/`. Dùng đúng các lệnh sau, kể cả khi terminal đang ở thư mục khác:
+
+```bash
+cd ~/tlcn
+.venv/bin/python -m unittest discover -s tests -q
+cd ~/tlcn/runtime
+../.venv/bin/python -m unittest test_week10 test_ai_assistant test_alert_notifier test_human_review -q
 ```
 
 Trên Windows, Python trong môi trường ảo là `.venv\Scripts\python.exe`. Một số mã/kiểm thử sử dụng thư viện Linux như `resource`, nên Linux hoặc Codex Cloud là môi trường phù hợp để kiểm tra đầy đủ. `monitor/runtime/requirements-lock.txt` ghi lại phiên bản trên VM, gồm cả gói phụ thuộc Ubuntu; không dùng tệp này thay cho `requirements-dev.txt` để cài môi trường Cloud.
