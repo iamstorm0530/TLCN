@@ -206,6 +206,18 @@ cd ~/tlcn/evaluation
 
 Không dùng số cờ trên Normal để công bố recall, precision hoặc F1 phát hiện tấn công. Cần một chiến dịch S1–S5 mới sau khi khóa model, nhãn độc lập và chia tập không giao thoa trước khi đánh giá cuối hoặc cân nhắc đổi model đang chạy.
 
+### Rà soát hoạt động xác thực hợp lệ ngoài tập 5.000 Normal
+
+Khi mô hình gắn cờ các cửa sổ SSH/sudo mà Human xác nhận là bình thường, dùng `prepare_auth_normal_review.py` để tạo gói **ứng viên mới** từ SQLite. Script loại các sự kiện đã thuộc tập 5.000 Normal và tập kiểm thử đã khóa, loại khoảng thời gian gần manifest kịch bản, rồi chỉ giữ cửa sổ không chồng lấn theo host. Nó tạo `windows.jsonl`, `review_template.csv` và checksum; cột nhãn, người duyệt và lý do vẫn trống.
+
+```bash
+cd ~/tlcn/evaluation
+../.venv/bin/python prepare_auth_normal_review.py \
+  --output "../runtime/review_packets/normal_auth_candidate_MA_DOT"
+```
+
+Người duyệt cần đọc toàn bộ log gốc của từng cửa sổ và xác nhận Normal, bất thường hoặc chưa đủ bằng chứng. **Không đưa tất cả ứng viên vào train theo bộ lọc SSH/sudo.** Tập kiểm thử 44 cửa sổ của chiến dịch `FINAL_20261207_A` đã được dùng để phân tích lỗi; nếu các ví dụ trong đó được đưa vào phát triển mô hình mới, không dùng lại kết quả 44 cửa sổ làm chứng cứ nghiệm thu độc lập cho mô hình mới. Cần một chiến dịch kiểm thử mới sau khi khóa ứng viên mới.
+
 Khi chiến dịch mới đã có `windows.jsonl`, `labels.jsonl` được người độc lập duyệt và `freeze.json` chứa SHA-256 của hai tệp, chấm ứng viên bằng `monitor/evaluation/evaluate_normal_shadow.py`. Script kiểm tra nguồn của 5.000 cửa sổ Normal, tính toàn vẹn dữ liệu test, nhãn Human, thời gian và sự kiện không giao thoa. Kết quả lưu trong thư mục riêng và không kích hoạt mô hình:
 
 ```bash
