@@ -261,6 +261,18 @@ PACKET="$HOME/tlcn/runtime/review_packets/normal_auth_candidate_MA_KIEM_SOAT"
 
 `control_coverage.json` chỉ xác nhận có log khớp từng lượt, còn `log_evidence.html` giúp đọc log gốc theo `window_id`. Chỉ người duyệt độc lập mới được điền nhãn, tên và lý do trong `review_template.csv`. Không được suy ra nhãn Normal từ việc script chạy đúng hoặc từ kết quả AI.
 
+Sau khi gói kiểm soát thứ hai đã được Human duyệt và khóa bằng `freeze_auth_review.py`, `train_auth_supplement_shadow.py` so sánh hai cách dùng gói mới gồm đúng 10 cửa sổ Normal. `exclude` để cả 10 cửa sổ làm tập chẩn đoán. `include` chia theo thời gian thành 6 cửa sổ fit, 2 cửa sổ hiệu chỉnh ngưỡng và 2 cửa sổ chẩn đoán. Script đối chiếu checksum gói nhãn, chặn trùng sự kiện với tập 5.000 Normal và gói xác thực trước, rồi lưu KNN/OCSVM riêng trong `runtime/learning/auth_review_candidates/`. Kết quả này là so sánh phát triển vì các lượt kiểm soát có mẫu lặp và bộ bất thường trước đó đã được dùng khi thiết kế, không phải nghiệm thu độc lập. Không thay `runtime/active/models.joblib`.
+
+```bash
+cd ~/tlcn/evaluation
+FIRST="$HOME/tlcn/runtime/review_packets/normal_auth_candidate_20261207_A_v2/human_freeze_20261207"
+SECOND="$HOME/tlcn/runtime/review_packets/normal_auth_candidate_MA_KIEM_SOAT/human_freeze_MA_DOT"
+../.venv/bin/python train_auth_supplement_shadow.py \
+  --auth-frozen "$FIRST" --supplement-frozen "$SECOND" --supplement-policy exclude
+../.venv/bin/python train_auth_supplement_shadow.py \
+  --auth-frozen "$FIRST" --supplement-frozen "$SECOND" --supplement-policy include
+```
+
 Khi chiến dịch mới đã có `windows.jsonl`, `labels.jsonl` được người độc lập duyệt và `freeze.json` chứa SHA-256 của hai tệp, chấm ứng viên bằng `monitor/evaluation/evaluate_normal_shadow.py`. Script kiểm tra nguồn của 5.000 cửa sổ Normal, tính toàn vẹn dữ liệu test, nhãn Human, thời gian và sự kiện không giao thoa. Kết quả lưu trong thư mục riêng và không kích hoạt mô hình:
 
 ```bash
