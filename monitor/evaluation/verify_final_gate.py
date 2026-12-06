@@ -6,7 +6,7 @@ import sys
 import tempfile
 from pathlib import Path
 
-root = Path(__file__).resolve().parents[1] / "week10"
+root = Path(__file__).resolve().parents[1] / "runtime"
 pilot = root / "results" / "PILOT_20261025_FINAL"
 with tempfile.TemporaryDirectory(prefix="tlcn-final-gate-") as temp_name:
     temp = Path(temp_name)

@@ -13,7 +13,7 @@ from pathlib import Path
 
 BASE = Path(__file__).resolve().parent
 PACKET = BASE / "review_packet_PILOT_20261025_FINAL_20261126" / "review_packet.jsonl"
-MANIFEST = BASE.parent / "week10" / "results" / "PILOT_20261025_FINAL" / "manifest.jsonl"
+MANIFEST = BASE.parent / "runtime" / "results" / "PILOT_20261025_FINAL" / "manifest.jsonl"
 
 
 def read_jsonl(path):

@@ -1,6 +1,6 @@
 import hashlib,json,tarfile,urllib.request,zipfile
 from pathlib import Path
-root=Path.home()/'tlcn/week10/vendor';root.mkdir(parents=True,exist_ok=True)
+root=Path.home()/'tlcn/runtime/vendor';root.mkdir(parents=True,exist_ok=True)
 release=json.loads(Path('/tmp/tlcn-loki-release.json').read_text())
 asset=next(x for x in release['assets'] if x['name']=='loki-linux-amd64.zip')
 print('Loki',release['tag_name'],asset.get('digest'),flush=True)

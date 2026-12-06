@@ -39,11 +39,11 @@ id_ed25519*
 **/grafana/data/
 **/grafana/logs/
 **/grafana/plugins/
-!monitor/week10/grafana/plugins/
-monitor/week10/grafana/plugins/*
-!monitor/week10/grafana/plugins/tlcn-chat-panel/
-!monitor/week10/grafana/plugins/tlcn-chat-panel/plugin.json
-!monitor/week10/grafana/plugins/tlcn-chat-panel/module.js
+!monitor/runtime/grafana/plugins/
+monitor/runtime/grafana/plugins/*
+!monitor/runtime/grafana/plugins/tlcn-chat-panel/
+!monitor/runtime/grafana/plugins/tlcn-chat-panel/plugin.json
+!monitor/runtime/grafana/plugins/tlcn-chat-panel/module.js
 **/grafana/grafana.ini
 **/loki/data/
 **/loki/logs/

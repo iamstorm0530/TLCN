@@ -6,7 +6,7 @@ def now():return datetime.now(timezone.utc).isoformat().replace('+00:00','Z')
 def run(args,entry=None):return subprocess.run(args,input=entry,capture_output=True,text=True,timeout=10)
 p=argparse.ArgumentParser();p.add_argument('--campaign',required=True);p.add_argument('--repeats',type=int,default=1);p.add_argument('--scenario',choices=['S4','S5','both'],default='both');a=p.parse_args()
 if os.geteuid()!=0 or not 1<=a.repeats<=10 or not a.campaign.replace('_','').isalnum():raise SystemExit('Invalid invocation')
-out=Path('/home/ubuntu/tlcn/week10/results')/a.campaign;out.mkdir(parents=True,exist_ok=False)
+out=Path('/home/ubuntu/tlcn/scenarios/results')/a.campaign;out.mkdir(parents=True,exist_ok=False)
 try:pw=pwd.getpwnam('tlcn-lab')
 except KeyError:
     subprocess.run(['useradd','--system','--no-create-home','--shell','/usr/sbin/nologin','tlcn-lab'],check=True);pw=pwd.getpwnam('tlcn-lab')

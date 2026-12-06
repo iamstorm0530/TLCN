@@ -3,7 +3,7 @@ import json,os,pwd,grp,secrets,shutil,subprocess
 from pathlib import Path
 from datetime import datetime,timezone
 if os.geteuid()!=0:raise SystemExit('sudo required')
-ROOT=Path('/home/monitor/tlcn/week10');stamp=datetime.now(timezone.utc).strftime('%Y%m%dT%H%M%S');backup=Path('/var/backups/tlcn-week10')/stamp;backup.mkdir(parents=True)
+ROOT=Path('/home/monitor/tlcn/runtime');stamp=datetime.now(timezone.utc).strftime('%Y%m%dT%H%M%S');backup=Path('/var/backups/tlcn-runtime')/stamp;backup.mkdir(parents=True)
 account=pwd.getpwnam('monitor')
 def put(path,text):
     p=Path(path);p.parent.mkdir(parents=True,exist_ok=True)

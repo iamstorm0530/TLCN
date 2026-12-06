@@ -7,4 +7,4 @@ providers:
     disableDeletion: true
     updateIntervalSeconds: 10
     options:
-      path: /home/monitor/tlcn/week10/grafana/dashboards
+      path: /home/monitor/tlcn/runtime/grafana/dashboards

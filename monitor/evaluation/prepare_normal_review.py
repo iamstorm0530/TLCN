@@ -2,7 +2,7 @@
 
 No source log, model score, ground-truth label, or Human review is changed.
 Candidates require independent evidence review before use as Normal training
-data. Run on Monitoring Server from week11_15 with --output under review_packets.
+data. Run on Monitoring Server from evaluation with --output under review_packets.
 """
 from __future__ import annotations
 
@@ -17,7 +17,7 @@ from collections import Counter
 from datetime import datetime, timezone
 from pathlib import Path
 
-ROOT = Path(__file__).resolve().parents[1] / "week10"
+ROOT = Path(__file__).resolve().parents[1] / "runtime"
 sys.path.insert(0, str(ROOT))
 from events import dt, read_jsonl, windows  # noqa: E402
 

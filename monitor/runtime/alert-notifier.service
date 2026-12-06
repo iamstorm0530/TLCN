@@ -7,15 +7,15 @@ Wants=network-online.target
 Type=simple
 User=monitor
 Group=monitor
-WorkingDirectory=/home/monitor/tlcn/week10
-ExecStart=/usr/bin/flock -n /home/monitor/tlcn/week10/live/alert-notifier.lock /usr/bin/python3 /home/monitor/tlcn/week10/alert_notifier.py
+WorkingDirectory=/home/monitor/tlcn/runtime
+ExecStart=/usr/bin/flock -n /home/monitor/tlcn/runtime/live/alert-notifier.lock /usr/bin/python3 /home/monitor/tlcn/runtime/alert_notifier.py
 Restart=on-failure
 RestartSec=10
 NoNewPrivileges=true
 ProtectSystem=strict
 ProtectHome=read-only
 PrivateTmp=true
-ReadWritePaths=/home/monitor/tlcn/week10/live
+ReadWritePaths=/home/monitor/tlcn/runtime/live
 UMask=0077
 
 [Install]

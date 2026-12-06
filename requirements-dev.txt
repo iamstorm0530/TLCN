@@ -1,5 +1,5 @@
 # Minimal dependencies for the copied Python source and its unit tests.
-# The full monitor/week10/requirements-lock.txt records the VM environment;
+# The full monitor/runtime/requirements-lock.txt records the VM environment;
 # it also contains Ubuntu system packages and is not a portable pip install file.
 numpy==2.5.4
 scipy==1.18.1

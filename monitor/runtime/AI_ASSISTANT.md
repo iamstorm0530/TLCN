@@ -35,9 +35,9 @@ Nếu chỉ mở dashboard mà không mở
 trợ lý, không có lời gọi DeepSeek.
 
 Khi triển khai lên lab, chép thư mục plugin vào
-`~/tlcn/week10/grafana/plugins/tlcn-chat-panel`, thêm
+`~/tlcn/runtime/grafana/plugins/tlcn-chat-panel`, thêm
 `allow_loading_unsigned_plugins = tlcn-chat-panel` trong mục `[plugins]` của
-`~/tlcn/week10/grafana/grafana.ini`, rồi khởi động lại Grafana. Đây là thao tác
+`~/tlcn/runtime/grafana/grafana.ini`, rồi khởi động lại Grafana. Đây là thao tác
 quản trị dịch vụ theo `C:\Codex-Lab\AGENTS.md` Level 3, cần được phê duyệt
 trước khi thực hiện. Cần chạy `build_window_drilldown.py` để tạo lại dashboard
 có panel này, hoặc dùng `grafana/dashboards/tlcn.json` đã tạo sẵn.
@@ -49,7 +49,7 @@ Không đưa tệp này vào repository hoặc báo cáo. Có thể dùng biến
 `DEEPSEEK_API_KEY` thay tệp khóa.
 
 ```bash
-cd ~/tlcn/week10
+cd ~/tlcn/runtime
 python3 ai_assistant.py
 ```
 
@@ -85,7 +85,7 @@ cửa sổ cảnh báo để mở thẳng trang AI cho đúng `window_id`.
 ## Kiểm tra không cần API
 
 ```bash
-cd ~/tlcn/week10
+cd ~/tlcn/runtime
 python3 -m unittest test_ai_assistant -v
 curl -s http://127.0.0.1:8765/health
 ```

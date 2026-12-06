@@ -14,7 +14,7 @@ from collections import Counter
 from datetime import datetime, timezone
 from pathlib import Path
 
-ROOT = Path(__file__).resolve().parents[1] / "week10"
+ROOT = Path(__file__).resolve().parents[1] / "runtime"
 sys.path.insert(0, str(ROOT))
 from events import dt, windows  # noqa: E402
 from prepare_normal_review import expected_routine_event  # noqa: E402

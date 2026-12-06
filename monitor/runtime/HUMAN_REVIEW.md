@@ -57,7 +57,7 @@ Repeated daily runs skip unchanged review datasets.
 Run manually:
 
 ```sh
-cd ~/tlcn/week10
+cd ~/tlcn/runtime
 ../.venv/bin/python review_learning.py
 ../.venv/bin/python review_learning.py --train-if-ready
 ```

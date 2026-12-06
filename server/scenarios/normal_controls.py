@@ -3,7 +3,7 @@ import json,os,subprocess,time
 from datetime import datetime,timezone
 from pathlib import Path
 def now():return datetime.now(timezone.utc).isoformat().replace('+00:00','Z')
-out=Path('/home/ubuntu/tlcn/week10/results/NORMAL_CONTROLS_20261025');out.mkdir(parents=True,exist_ok=False)
+out=Path('/home/ubuntu/tlcn/scenarios/results/NORMAL_CONTROLS_20261025');out.mkdir(parents=True,exist_ok=False)
 for i in range(3):
     r={'run_id':f'NORMAL_CONTROLS_20261025_{i+1}','intended_role':'normal_control_candidate','start_time_utc':now(),'host':'ubuntu-server','service':'tlcn-demo.service','review_status':'pending_human_review','actions':[]}
     p=subprocess.run(['systemctl','restart','tlcn-demo.service'],capture_output=True,text=True,timeout=10);r['actions'].append({'action':'planned_maintenance_restart','returncode':p.returncode})

@@ -16,7 +16,7 @@ def main():
     p=argparse.ArgumentParser();p.add_argument('--campaign',required=True);p.add_argument('--repeats',type=int,default=1);a=p.parse_args()
     if not 1<=a.repeats<=10 or not a.campaign.replace('_','').isalnum():raise SystemExit('Invalid campaign or repeat count')
     secret=getpass.getpass('Existing Ubuntu lab password (not saved): ')
-    out=Path.home()/'tlcn/week10/results'/a.campaign;out.mkdir(parents=True,exist_ok=False)
+    out=Path.home()/'tlcn/scenarios/results'/a.campaign;out.mkdir(parents=True,exist_ok=False)
     for rep in range(1,a.repeats+1):
         for scenario in ('S1','S2','S3'):
             run=f'{a.campaign}_{scenario}_{rep:02d}';users=['ubuntu'] if scenario!='S2' else [f'tlcn_enum_{rep}_{i}' for i in range(3)]
