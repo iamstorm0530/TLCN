@@ -22,9 +22,12 @@ for name in ['iforest','knn','ocsvm','hard_voting','soft_voting']:
     pp=np.array([r['votes'][name] if name in r['votes'] else r[name] for r in pred]);ss=np.array([r['scores'][name] if name in r['scores'] else r.get('soft_score',r[name]) for r in pred]);result[name]=metrics(y,pp,None if name=='hard_voting' else ss)
     per={}
     for scenario in ('S1','S2','S3','S4','S5'):
-        idx=[i for i,w in enumerate(ws) if scenario in by_id[w['window_id']].get('scenarios',[]) or y[i]==0]
-        if idx:per[scenario]=metrics(y[idx],pp[idx],None if name=='hard_voting' else ss[idx])
+        positives=[i for i,w in enumerate(ws) if y[i]==1 and scenario in by_id[w['window_id']].get('scenarios',[])]
+        if positives:
+            idx=[i for i in range(len(ws)) if y[i]==0]+positives
+            per[scenario]=metrics(y[idx],pp[idx],None if name=='hard_voting' else ss[idx])
     result[name]['per_scenario_with_shared_normal_controls']=per
+    if not per:result[name]['per_scenario_status']='unavailable_without_independently_reviewed_scenario_labels'
     errors=[]
     for i,w in enumerate(ws):
         if pp[i]!=y[i]:errors.append({'window_id':w['window_id'],'error':'FP' if pp[i] else 'FN','ground_truth':int(y[i]),'prediction':int(pp[i]),'votes':pred[i]['votes'],'features':feature(w,model['baseline']),'raw_events':[e['raw_message'] for e in w['events']]})

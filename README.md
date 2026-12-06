@@ -220,6 +220,7 @@ TEST="$HOME/tlcn/evaluation/final_test/MA_CHIEN_DICH"
 ```
 
 Không tạo `review_status=reviewed_by_independent_member` từ nhãn ứng viên của script. Người duyệt độc lập cần đối chiếu manifest và log gốc trước khi khóa tệp nhãn. Các cửa sổ trượt trong tập test có thể dùng chung sự kiện, nên số cửa sổ không đồng nghĩa số lần chạy độc lập.
+Chỉ báo cáo chỉ số riêng S1–S5 nếu tệp nhãn Human có trường `scenarios` được người duyệt xác nhận. Nếu chỉ có `candidate_scenarios`, `evaluate.py` ghi trạng thái chưa đủ nhãn theo kịch bản thay vì tạo các chỉ số bằng 0 gây hiểu lầm.
 
 Để chuẩn bị một chiến dịch mới mà **không gọi lại `prepare_pilot.py` và không thay active model**, chuyển manifest từ Kali và Ubuntu Server vào `runtime/manifests/attacker/<campaign>/` và `runtime/manifests/server/<campaign>/`, rồi tạo gói ứng viên từ SQLite:
 
