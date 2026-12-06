@@ -31,6 +31,7 @@ id_ed25519*
 **/results/
 **/active/
 **/live/
+**/learning/
 **/vendor/
 **/backups/
 **/manifests/
@@ -38,6 +39,11 @@ id_ed25519*
 **/grafana/data/
 **/grafana/logs/
 **/grafana/plugins/
+!monitor/week10/grafana/plugins/
+monitor/week10/grafana/plugins/*
+!monitor/week10/grafana/plugins/tlcn-chat-panel/
+!monitor/week10/grafana/plugins/tlcn-chat-panel/plugin.json
+!monitor/week10/grafana/plugins/tlcn-chat-panel/module.js
 **/grafana/grafana.ini
 **/loki/data/
 **/loki/logs/

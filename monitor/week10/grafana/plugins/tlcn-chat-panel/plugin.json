@@ -1,0 +1,12 @@
+{
+  "type": "panel",
+  "name": "TLCN Dashboard Chat",
+  "id": "tlcn-chat-panel",
+  "info": {
+    "description": "Fixed project-scoped assistant for the Linux security log dashboard.",
+    "author": {"name": "TLCN"},
+    "version": "1.0.0",
+    "updated": "2026-12-06"
+  },
+  "dependencies": {"grafanaDependency": ">=11.0.0", "plugins": []}
+}

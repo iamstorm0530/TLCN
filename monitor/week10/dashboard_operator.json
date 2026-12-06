@@ -1,0 +1,436 @@
+{
+  "uid": "linux-security-log-anomaly",
+  "title": "Phát hiện bất thường từ nhật ký bảo mật Linux",
+  "schemaVersion": 39,
+  "version": 3,
+  "editable": false,
+  "refresh": "10s",
+  "time": {
+    "from": "now-1h",
+    "to": "now"
+  },
+  "tags": [
+    "nhat-ky-bao-mat-linux",
+    "phat-hien-bat-thuong"
+  ],
+  "panels": [
+    {
+      "id": 6,
+      "title": "Log nguồn / 5 phút",
+      "description": "Số log nguồn mới trong 5 phút. Số 0 cần kiểm tra collector và kết nối TLS; nó không tự chứng minh hệ thống lỗi.",
+      "type": "stat",
+      "gridPos": {
+        "x": 0,
+        "y": 0,
+        "w": 6,
+        "h": 4
+      },
+      "datasource": {
+        "type": "loki",
+        "uid": "tlcn-loki"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "sum(count_over_time({job=\"tlcn\",kind=\"event\"}[5m])) or vector(0)",
+          "queryType": "range"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short",
+          "decimals": 0,
+          "color": {
+            "mode": "thresholds"
+          },
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "red",
+                "value": null
+              },
+              {
+                "color": "green",
+                "value": 1
+              }
+            ]
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "reduceOptions": {
+          "values": false,
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": ""
+        },
+        "orientation": "auto",
+        "textMode": "value",
+        "colorMode": "value",
+        "graphMode": "none",
+        "justifyMode": "auto"
+      }
+    },
+    {
+      "id": 7,
+      "title": "Cửa sổ đã chấm",
+      "description": "Số cửa sổ detector đã chấm trong khoảng thời gian đang chọn.",
+      "type": "stat",
+      "gridPos": {
+        "x": 6,
+        "y": 0,
+        "w": 6,
+        "h": 4
+      },
+      "datasource": {
+        "type": "loki",
+        "uid": "tlcn-loki"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "sum(count_over_time({job=\"tlcn\",kind=\"detection\"}[$__range])) or vector(0)",
+          "queryType": "range"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short",
+          "decimals": 0,
+          "color": {
+            "mode": "fixed",
+            "fixedColor": "blue"
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "reduceOptions": {
+          "values": false,
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": ""
+        },
+        "orientation": "auto",
+        "textMode": "value",
+        "colorMode": "value",
+        "graphMode": "none",
+        "justifyMode": "auto"
+      }
+    },
+    {
+      "id": 8,
+      "title": "Nghi vấn theo đa số",
+      "description": "Số cửa sổ có hard_voting=1 trong khoảng đang chọn. Đây là cảnh báo cần xác minh, không phải số cuộc tấn công.",
+      "type": "stat",
+      "gridPos": {
+        "x": 12,
+        "y": 0,
+        "w": 6,
+        "h": 4
+      },
+      "datasource": {
+        "type": "loki",
+        "uid": "tlcn-loki"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "sum(count_over_time({job=\"tlcn\",kind=\"detection\"} | json | hard_voting = 1 [$__range])) or vector(0)",
+          "queryType": "range"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short",
+          "decimals": 0,
+          "color": {
+            "mode": "thresholds"
+          },
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "green",
+                "value": null
+              },
+              {
+                "color": "orange",
+                "value": 1
+              }
+            ]
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "reduceOptions": {
+          "values": false,
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": ""
+        },
+        "orientation": "auto",
+        "textMode": "value",
+        "colorMode": "value",
+        "graphMode": "none",
+        "justifyMode": "auto"
+      }
+    },
+    {
+      "id": 9,
+      "title": "Nghi vấn theo điểm gộp",
+      "description": "Số cửa sổ có soft_voting=1 trong khoảng đang chọn. Có thể trùng với cửa sổ ở chỉ số đa số.",
+      "type": "stat",
+      "gridPos": {
+        "x": 18,
+        "y": 0,
+        "w": 6,
+        "h": 4
+      },
+      "datasource": {
+        "type": "loki",
+        "uid": "tlcn-loki"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "sum(count_over_time({job=\"tlcn\",kind=\"detection\"} | json | soft_voting = 1 [$__range])) or vector(0)",
+          "queryType": "range"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short",
+          "decimals": 0,
+          "color": {
+            "mode": "thresholds"
+          },
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "green",
+                "value": null
+              },
+              {
+                "color": "orange",
+                "value": 1
+              }
+            ]
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "reduceOptions": {
+          "values": false,
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": ""
+        },
+        "orientation": "auto",
+        "textMode": "value",
+        "colorMode": "value",
+        "graphMode": "none",
+        "justifyMode": "auto"
+      }
+    },
+    {
+      "id": 10,
+      "title": "Cách đọc dashboard",
+      "type": "text",
+      "gridPos": {
+        "x": 0,
+        "y": 4,
+        "w": 24,
+        "h": 3
+      },
+      "options": {
+        "mode": "markdown",
+        "content": "**Quy ước:** phiếu `1` = mô hình nghi vấn bất thường, `0` = bình thường. Một cửa sổ có thể xuất hiện ở cả hai nhóm cảnh báo; cần xem log nguồn trước khi kết luận. **Thời gian trên dòng log theo trình duyệt; trường thời gian chi tiết dùng UTC.** Dùng bộ chọn thời gian ở góc trên để xem lại đợt thử."
+      }
+    },
+    {
+      "id": 2,
+      "title": "Cửa sổ cần điều tra · đa số",
+      "description": "Chỉ hiện cửa sổ có hard_voting=1. Mở một dòng để xem điểm, phiếu và window_id đầy đủ.",
+      "type": "logs",
+      "gridPos": {
+        "x": 0,
+        "y": 7,
+        "w": 12,
+        "h": 9
+      },
+      "datasource": {
+        "type": "loki",
+        "uid": "tlcn-loki"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "{job=\"tlcn\",kind=\"detection\"} | json | hard_voting = 1 | line_format \"{{.host}} | IF={{.votes_iforest}} KNN={{.votes_knn}} SVM={{.votes_ocsvm}}\"",
+          "queryType": "range"
+        }
+      ],
+      "options": {
+        "showTime": true,
+        "showLevel": false,
+        "showLabels": false,
+        "wrapLogMessage": false,
+        "enableLogDetails": true,
+        "sortOrder": "Descending"
+      }
+    },
+    {
+      "id": 3,
+      "title": "Cửa sổ nghi vấn · điểm gộp",
+      "description": "Chỉ hiện cửa sổ có soft_voting=1. Có thể trùng với danh sách đa số; không cộng hai danh sách thành số cuộc tấn công.",
+      "type": "logs",
+      "gridPos": {
+        "x": 12,
+        "y": 7,
+        "w": 12,
+        "h": 9
+      },
+      "datasource": {
+        "type": "loki",
+        "uid": "tlcn-loki"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "{job=\"tlcn\",kind=\"detection\"} | json | soft_voting = 1 | line_format \"{{.host}} | IF={{.votes_iforest}} KNN={{.votes_knn}} SVM={{.votes_ocsvm}}\"",
+          "queryType": "range"
+        }
+      ],
+      "options": {
+        "showTime": true,
+        "showLevel": false,
+        "showLabels": false,
+        "wrapLogMessage": false,
+        "enableLogDetails": true,
+        "sortOrder": "Descending"
+      }
+    },
+    {
+      "id": 1,
+      "title": "Kết quả chấm gần đây",
+      "description": "Mọi cửa sổ được chấm, gồm cả 0 và 1. Bấm vào một dòng để đọc score, trạng thái mô hình và thời gian cửa sổ.",
+      "type": "logs",
+      "gridPos": {
+        "x": 0,
+        "y": 16,
+        "w": 12,
+        "h": 9
+      },
+      "datasource": {
+        "type": "loki",
+        "uid": "tlcn-loki"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "{job=\"tlcn\",kind=\"detection\"} | json | line_format \"{{.host}} | đa số={{.hard_voting}} điểm={{.soft_voting}}\"",
+          "queryType": "range"
+        }
+      ],
+      "options": {
+        "showTime": true,
+        "showLevel": false,
+        "showLabels": false,
+        "wrapLogMessage": false,
+        "enableLogDetails": true,
+        "sortOrder": "Descending"
+      }
+    },
+    {
+      "id": 4,
+      "title": "Độ trễ xử lý · p50 và p95",
+      "description": "Giây từ lúc kết thúc cửa sổ đến lúc ghi kết quả. Không phải độ trễ từ khi bắt đầu tấn công.",
+      "type": "timeseries",
+      "gridPos": {
+        "x": 12,
+        "y": 16,
+        "w": 12,
+        "h": 9
+      },
+      "datasource": {
+        "type": "loki",
+        "uid": "tlcn-loki"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "quantile_over_time(0.50, {job=\"tlcn\",kind=\"detection\"} | json | unwrap processing_latency_seconds [5m]) by (job)",
+          "queryType": "range",
+          "legendFormat": "p50"
+        },
+        {
+          "refId": "B",
+          "expr": "quantile_over_time(0.95, {job=\"tlcn\",kind=\"detection\"} | json | unwrap processing_latency_seconds [5m]) by (job)",
+          "queryType": "range",
+          "legendFormat": "p95"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "s",
+          "decimals": 1
+        },
+        "overrides": []
+      },
+      "options": {
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom",
+          "showLegend": true
+        },
+        "tooltip": {
+          "mode": "multi"
+        }
+      }
+    },
+    {
+      "id": 5,
+      "title": "Nhật ký nguồn · mở dòng để xem log gốc",
+      "description": "Log SSH, sudo và dịch vụ được nhận từ Ubuntu Server. Dòng tóm tắt rút gọn; raw_message vẫn có trong chi tiết bản ghi.",
+      "type": "logs",
+      "gridPos": {
+        "x": 0,
+        "y": 25,
+        "w": 24,
+        "h": 10
+      },
+      "datasource": {
+        "type": "loki",
+        "uid": "tlcn-loki"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "{job=\"tlcn\",kind=\"event\"} | json | line_format \"{{.host}} | {{.process}} | {{.message}}\"",
+          "queryType": "range"
+        }
+      ],
+      "options": {
+        "showTime": true,
+        "showLevel": false,
+        "showLabels": false,
+        "wrapLogMessage": false,
+        "enableLogDetails": true,
+        "sortOrder": "Descending"
+      }
+    }
+  ],
+  "annotations": {
+    "list": []
+  },
+  "description": "Dashboard vận hành cho hệ thống thu thập và phân tích nhật ký bảo mật Linux, ứng dụng học máy phát hiện hành vi bất thường."
+}

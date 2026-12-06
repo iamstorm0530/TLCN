@@ -84,16 +84,8 @@ level = info
 '''
 put(ROOT/'grafana/grafana.ini',grafana);(ROOT/'grafana/grafana.ini').chmod(0o640);os.chown(ROOT/'grafana/grafana.ini',account.pw_uid,account.pw_gid)
 put(ROOT/'grafana/provisioning/datasources/loki.yaml','apiVersion: 1\ndatasources:\n  - name: TLCN Loki\n    uid: tlcn-loki\n    type: loki\n    access: proxy\n    url: http://127.0.0.1:3100\n    isDefault: true\n    editable: false\n')
-put(ROOT/'grafana/provisioning/dashboards/tlcn.yaml',f'apiVersion: 1\nproviders:\n  - name: TLCN\n    orgId: 1\n    folder: TLCN Lab\n    type: file\n    disableDeletion: true\n    updateIntervalSeconds: 10\n    options:\n      path: {ROOT}/grafana/dashboards\n')
-panels=[]
-for i,(title,expr,kind) in enumerate([
- ('Detection results and votes','{job="tlcn",kind="detection"} | json','logs'),
- ('Hard voting alerts','{job="tlcn",kind="detection"} | json | hard_voting = 1','logs'),
- ('Soft voting alerts','{job="tlcn",kind="detection"} | json | soft_voting = 1','logs'),
- ('Processing latency seconds','{job="tlcn",kind="detection"} | json | unwrap processing_latency_seconds','timeseries')]):
-    if kind=='timeseries':expr='quantile_over_time(0.95, '+expr+' [5m])'
-    panels.append({'id':i+1,'title':title,'type':kind,'gridPos':{'x':0 if i%2==0 else 12,'y':(i//2)*10,'w':12,'h':10},'datasource':{'type':'loki','uid':'tlcn-loki'},'targets':[{'refId':'A','expr':expr,'queryType':'range'}],'options':{'showTime':True,'wrapLogMessage':True}})
-dashboard={'uid':'tlcn-week10','title':'TLCN Security Lab Week 10','schemaVersion':39,'version':1,'editable':False,'refresh':'10s','time':{'from':'now-1h','to':'now'},'tags':['TLCN','pilot'],'panels':panels,'annotations':{'list':[]}}
+put(ROOT/'grafana/provisioning/dashboards/tlcn.yaml',f'apiVersion: 1\nproviders:\n  - name: TLCN\n    orgId: 1\n    folder: Nhật ký bảo mật Linux\n    type: file\n    disableDeletion: true\n    updateIntervalSeconds: 10\n    options:\n      path: {ROOT}/grafana/dashboards\n')
+dashboard=json.loads(Path(__file__).with_name('dashboard_business.json').read_text(encoding='utf-8'))
 put(ROOT/'grafana/dashboards/tlcn.json',json.dumps(dashboard,indent=2))
 def service(name,execstart,work,write,after='network-online.target'):
     text=f'''[Unit]
@@ -123,5 +115,5 @@ service('detector',f'/home/monitor/tlcn/.venv/bin/python {ROOT}/live.py',ROOT,f'
 (ROOT/'live').mkdir(exist_ok=True);os.chown(ROOT/'live',account.pw_uid,account.pw_gid)
 subprocess.run(['systemctl','daemon-reload'],check=True)
 subprocess.run(['systemctl','enable','--now','tlcn-loki','tlcn-grafana'],check=True)
-(ROOT/'install-evidence.json').write_text(json.dumps({'backup':str(backup),'installed_at':stamp,'grafana_url':'http://127.0.0.1:3000/d/tlcn-week10','grafana_access':'Authenticated SSH tunnel only; anonymous disabled','loki_listen':'127.0.0.1:3100','detector_activation':'after_pilot_fit'},indent=2));os.chown(ROOT/'install-evidence.json',account.pw_uid,account.pw_gid)
+(ROOT/'install-evidence.json').write_text(json.dumps({'backup':str(backup),'installed_at':stamp,'grafana_url':'http://127.0.0.1:3000/d/linux-security-log-anomaly','grafana_access':'Authenticated SSH tunnel only; anonymous disabled','loki_listen':'127.0.0.1:3100','detector_activation':'after_pilot_fit'},indent=2));os.chown(ROOT/'install-evidence.json',account.pw_uid,account.pw_gid)
 print('Installed stack; backups:',backup,flush=True)

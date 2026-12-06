@@ -1,0 +1,918 @@
+{
+  "uid": "linux-security-log-anomaly",
+  "title": "Linux Security Log Monitoring",
+  "schemaVersion": 39,
+  "version": 7,
+  "editable": false,
+  "refresh": "10s",
+  "time": {
+    "from": "now-1h",
+    "to": "now"
+  },
+  "tags": [
+    "nhat-ky-bao-mat-linux",
+    "phat-hien-bat-thuong"
+  ],
+  "panels": [
+    {
+      "id": 11,
+      "title": "Server security overview",
+      "type": "text",
+      "gridPos": {
+        "x": 0,
+        "y": 0,
+        "w": 24,
+        "h": 4
+      },
+      "options": {
+        "mode": "markdown",
+        "content": "### Linux Security Log Monitoring  \nTrack incoming logs and windows flagged by the model. Select a time range above; the dashboard refreshes every 10 seconds."
+      }
+    },
+    {
+      "id": 6,
+      "title": "Logs received / 5 min",
+      "description": "Source logs received in the last five minutes.",
+      "type": "stat",
+      "gridPos": {
+        "x": 0,
+        "y": 4,
+        "w": 5,
+        "h": 4
+      },
+      "datasource": {
+        "type": "loki",
+        "uid": "tlcn-loki"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "sum(count_over_time({job=\"tlcn\",kind=\"event\"}[5m])) or vector(0)",
+          "queryType": "range"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short",
+          "decimals": 0,
+          "color": {
+            "mode": "thresholds"
+          },
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "orange",
+                "value": null
+              },
+              {
+                "color": "green",
+                "value": 1
+              }
+            ]
+          },
+          "links": []
+        },
+        "overrides": []
+      },
+      "options": {
+        "reduceOptions": {
+          "values": false,
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": ""
+        },
+        "orientation": "auto",
+        "textMode": "value",
+        "colorMode": "value",
+        "graphMode": "none",
+        "justifyMode": "auto"
+      }
+    },
+    {
+      "id": 7,
+      "title": "Windows analyzed",
+      "description": "Number of scored log windows in the selected time range.",
+      "type": "stat",
+      "gridPos": {
+        "x": 5,
+        "y": 4,
+        "w": 5,
+        "h": 4
+      },
+      "datasource": {
+        "type": "loki",
+        "uid": "tlcn-loki"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "sum(count_over_time({job=\"tlcn\",kind=\"detection\"}[$__range])) or vector(0)",
+          "queryType": "range"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short",
+          "decimals": 0,
+          "color": {
+            "mode": "fixed",
+            "fixedColor": "blue"
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "reduceOptions": {
+          "values": false,
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": ""
+        },
+        "orientation": "auto",
+        "textMode": "value",
+        "colorMode": "value",
+        "graphMode": "none",
+        "justifyMode": "auto"
+      }
+    },
+    {
+      "id": 16,
+      "title": "Warning · one flag",
+      "description": "One detection method flagged this window. Review priority only; not a confirmed incident.",
+      "type": "stat",
+      "gridPos": {
+        "x": 15,
+        "y": 4,
+        "w": 5,
+        "h": 4
+      },
+      "datasource": {
+        "type": "loki",
+        "uid": "tlcn-loki"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "sum(count_over_time({job=\"tlcn\",kind=\"detection\"} | json | hard_voting = 1 and soft_voting = 0 or hard_voting = 0 and soft_voting = 1 [$__range])) or vector(0)",
+          "queryType": "range"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short",
+          "decimals": 0,
+          "color": {
+            "mode": "thresholds"
+          },
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "green",
+                "value": null
+              },
+              {
+                "color": "orange",
+                "value": 1
+              }
+            ]
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "reduceOptions": {
+          "values": false,
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": ""
+        },
+        "orientation": "auto",
+        "textMode": "value",
+        "colorMode": "value",
+        "graphMode": "none",
+        "justifyMode": "auto"
+      }
+    },
+    {
+      "id": 17,
+      "title": "Info · no model flag",
+      "description": "No model flag. This does not prove the window is safe.",
+      "type": "stat",
+      "gridPos": {
+        "x": 10,
+        "y": 4,
+        "w": 5,
+        "h": 4
+      },
+      "datasource": {
+        "type": "loki",
+        "uid": "tlcn-loki"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "sum(count_over_time({job=\"tlcn\",kind=\"detection\"} | json | hard_voting = 0 and soft_voting = 0 [$__range])) or vector(0)",
+          "queryType": "range"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short",
+          "decimals": 0,
+          "color": {
+            "mode": "fixed",
+            "fixedColor": "blue"
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "reduceOptions": {
+          "values": false,
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": ""
+        },
+        "orientation": "auto",
+        "textMode": "value",
+        "colorMode": "value",
+        "graphMode": "none",
+        "justifyMode": "auto"
+      }
+    },
+    {
+      "id": 12,
+      "title": "How to respond",
+      "type": "text",
+      "gridPos": {
+        "x": 0,
+        "y": 8,
+        "w": 24,
+        "h": 4
+      },
+      "options": {
+        "mode": "markdown",
+        "content": "**Info:** neither method flagged the window. **Warning:** one method flagged it. **High priority:** both methods flagged it. These are review priorities, not confirmed incidents.  \nOpen a flagged window below, inspect its source logs, and verify the host and time before declaring an incident. Sliding windows can overlap."
+      }
+    },
+    {
+      "id": 13,
+      "title": "Flagged windows · select log count to analyze",
+      "description": "Each row is a flagged window. Select its log count to open the AI analysis. The count is not the number of attacks.",
+      "type": "table",
+      "gridPos": {
+        "x": 0,
+        "y": 12,
+        "w": 24,
+        "h": 12
+      },
+      "datasource": {
+        "type": "loki",
+        "uid": "tlcn-loki"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "{job=\"tlcn\",kind=\"detection\"} | json | hard_voting = 1 or soft_voting = 1 | line_format `{\"window_start\":\"{{.window_start}}\",\"host\":\"{{.host}}\",\"event_count\":{{.event_count}},\"window_id\":\"{{.window_id}}\",\"window_end\":\"{{.window_end}}\",\"start_ms\":{{unixEpochMillis (toDateInZone \"2006-01-02T15:04:05Z07:00\" \"UTC\" .window_start)}},\"end_ms\":{{unixEpochMillis (toDateInZone \"2006-01-02T15:04:05Z07:00\" \"UTC\" .window_end)}},\"search_from_ms\":{{sub (unixEpochMillis (toDateInZone \"2006-01-02T15:04:05Z07:00\" \"UTC\" .window_start)) 300000}},\"search_to_ms\":{{add (unixEpochMillis (toDateInZone \"2006-01-02T15:04:05Z07:00\" \"UTC\" .window_end)) 300000}}}`",
+          "queryType": "range",
+          "maxLines": 1000
+        }
+      ],
+      "options": {
+        "showHeader": true,
+        "cellHeight": "md",
+        "enablePagination": true,
+        "minColumnWidth": 110,
+        "sortBy": [
+          {
+            "displayName": "Window start (UTC)",
+            "desc": true
+          }
+        ]
+      },
+      "transformations": [
+        {
+          "id": "extractFields",
+          "options": {
+            "source": "Line",
+            "format": "json"
+          }
+        },
+        {
+          "id": "organize",
+          "options": {
+            "excludeByName": {
+              "Time": true,
+              "Line": true,
+              "labels": true,
+              "tsNs": true,
+              "labelTypes": true,
+              "id": true
+            },
+            "indexByName": {
+              "window_start": 0,
+              "host": 1,
+              "event_count": 2,
+              "window_id": 3,
+              "window_end": 4,
+              "start_ms": 5,
+              "end_ms": 6,
+              "search_from_ms": 7,
+              "search_to_ms": 8
+            },
+            "renameByName": {}
+          }
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "custom": {
+            "align": "auto",
+            "cellOptions": {
+              "type": "auto"
+            }
+          }
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "window_id"
+            },
+            "properties": [
+              {
+                "id": "custom.hidden",
+                "value": true
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "window_end"
+            },
+            "properties": [
+              {
+                "id": "custom.hidden",
+                "value": true
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "start_ms"
+            },
+            "properties": [
+              {
+                "id": "custom.hidden",
+                "value": true
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "end_ms"
+            },
+            "properties": [
+              {
+                "id": "custom.hidden",
+                "value": true
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "search_from_ms"
+            },
+            "properties": [
+              {
+                "id": "custom.hidden",
+                "value": true
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "search_to_ms"
+            },
+            "properties": [
+              {
+                "id": "custom.hidden",
+                "value": true
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "window_start"
+            },
+            "properties": [
+              {
+                "id": "displayName",
+                "value": "Window start (UTC)"
+              },
+              {
+                "id": "custom.width",
+                "value": 275
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "host"
+            },
+            "properties": [
+              {
+                "id": "displayName",
+                "value": "Host"
+              },
+              {
+                "id": "custom.width",
+                "value": 170
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "event_count"
+            },
+            "properties": [
+              {
+                "id": "displayName",
+                "value": "Logs · select to view"
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "event_count"
+            },
+            "properties": [
+              {
+                "id": "custom.align",
+                "value": "center"
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "event_count"
+            },
+            "properties": [
+              {
+                "id": "links",
+                "value": [
+                  {
+                    "title": "Analyze window",
+                    "url": "http://127.0.0.1:8765/window/${__data.fields[\"window_id\"]}"
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "id": 14,
+      "title": "Incoming log volume over time",
+      "description": "Each point counts source logs received in the preceding five minutes. A zero value needs investigation; it does not prove TLS failure.",
+      "type": "timeseries",
+      "gridPos": {
+        "x": 0,
+        "y": 24,
+        "w": 24,
+        "h": 8
+      },
+      "datasource": {
+        "type": "loki",
+        "uid": "tlcn-loki"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "sum(count_over_time({job=\"tlcn\",kind=\"event\"}[5m])) or vector(0)",
+          "queryType": "range",
+          "legendFormat": "Log / 5 phút"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short",
+          "decimals": 0
+        },
+        "overrides": []
+      },
+      "options": {
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom",
+          "showLegend": false
+        },
+        "tooltip": {
+          "mode": "multi"
+        }
+      }
+    },
+    {
+      "id": 15,
+      "type": "row",
+      "title": "Technical activity · expand",
+      "description": "Model votes, detection output, processing latency and source log stream.",
+      "collapsed": true,
+      "gridPos": {
+        "x": 0,
+        "y": 32,
+        "w": 24,
+        "h": 1
+      },
+      "panels": [
+        {
+          "id": 18,
+          "title": "How to read technical activity",
+          "type": "text",
+          "gridPos": {
+            "x": 0,
+            "y": 37,
+            "w": 24,
+            "h": 3
+          },
+          "options": {
+            "mode": "markdown",
+            "content": "**IF** = Isolation Forest, **KNN** = K-Nearest Neighbors, **SVM** = One-Class SVM. A vote of `1` means flagged; majority needs at least two of three votes. The score method has its own threshold. Processing latency runs from window end to recorded result."
+          }
+        },
+        {
+          "id": 8,
+          "title": "Majority flags",
+          "description": "Windows flagged by the majority vote. These require verification.",
+          "type": "stat",
+          "gridPos": {
+            "x": 0,
+            "y": 40,
+            "w": 12,
+            "h": 4
+          },
+          "datasource": {
+            "type": "loki",
+            "uid": "tlcn-loki"
+          },
+          "targets": [
+            {
+              "refId": "A",
+              "expr": "sum(count_over_time({job=\"tlcn\",kind=\"detection\"} | json | hard_voting = 1 [$__range])) or vector(0)",
+              "queryType": "range"
+            }
+          ],
+          "fieldConfig": {
+            "defaults": {
+              "unit": "short",
+              "decimals": 0,
+              "color": {
+                "mode": "thresholds"
+              },
+              "thresholds": {
+                "mode": "absolute",
+                "steps": [
+                  {
+                    "color": "green",
+                    "value": null
+                  },
+                  {
+                    "color": "orange",
+                    "value": 1
+                  }
+                ]
+              }
+            },
+            "overrides": []
+          },
+          "options": {
+            "reduceOptions": {
+              "values": false,
+              "calcs": [
+                "lastNotNull"
+              ],
+              "fields": ""
+            },
+            "orientation": "auto",
+            "textMode": "value",
+            "colorMode": "value",
+            "graphMode": "none",
+            "justifyMode": "auto"
+          }
+        },
+        {
+          "id": 9,
+          "title": "Score flags",
+          "description": "Windows flagged by the score threshold. They may overlap majority flags.",
+          "type": "stat",
+          "gridPos": {
+            "x": 12,
+            "y": 40,
+            "w": 12,
+            "h": 4
+          },
+          "datasource": {
+            "type": "loki",
+            "uid": "tlcn-loki"
+          },
+          "targets": [
+            {
+              "refId": "A",
+              "expr": "sum(count_over_time({job=\"tlcn\",kind=\"detection\"} | json | soft_voting = 1 [$__range])) or vector(0)",
+              "queryType": "range"
+            }
+          ],
+          "fieldConfig": {
+            "defaults": {
+              "unit": "short",
+              "decimals": 0,
+              "color": {
+                "mode": "thresholds"
+              },
+              "thresholds": {
+                "mode": "absolute",
+                "steps": [
+                  {
+                    "color": "green",
+                    "value": null
+                  },
+                  {
+                    "color": "orange",
+                    "value": 1
+                  }
+                ]
+              }
+            },
+            "overrides": []
+          },
+          "options": {
+            "reduceOptions": {
+              "values": false,
+              "calcs": [
+                "lastNotNull"
+              ],
+              "fields": ""
+            },
+            "orientation": "auto",
+            "textMode": "value",
+            "colorMode": "value",
+            "graphMode": "none",
+            "justifyMode": "auto"
+          }
+        },
+        {
+          "id": 2,
+          "title": "Majority flagged windows",
+          "description": "Windows with majority=1. Expand a row for scores, votes and window ID.",
+          "type": "logs",
+          "gridPos": {
+            "x": 0,
+            "y": 44,
+            "w": 12,
+            "h": 9
+          },
+          "datasource": {
+            "type": "loki",
+            "uid": "tlcn-loki"
+          },
+          "targets": [
+            {
+              "refId": "A",
+              "expr": "{job=\"tlcn\",kind=\"detection\"} | json | hard_voting = 1 | line_format \"{{.host}} | IF={{.votes_iforest}} KNN={{.votes_knn}} SVM={{.votes_ocsvm}}\"",
+              "queryType": "range"
+            }
+          ],
+          "options": {
+            "showTime": true,
+            "showLevel": false,
+            "showLabels": false,
+            "wrapLogMessage": false,
+            "enableLogDetails": true,
+            "sortOrder": "Descending"
+          }
+        },
+        {
+          "id": 3,
+          "title": "Score flagged windows",
+          "description": "Windows with score=1. Some may also appear in the majority list.",
+          "type": "logs",
+          "gridPos": {
+            "x": 12,
+            "y": 44,
+            "w": 12,
+            "h": 9
+          },
+          "datasource": {
+            "type": "loki",
+            "uid": "tlcn-loki"
+          },
+          "targets": [
+            {
+              "refId": "A",
+              "expr": "{job=\"tlcn\",kind=\"detection\"} | json | soft_voting = 1 | line_format \"{{.host}} | IF={{.votes_iforest}} KNN={{.votes_knn}} SVM={{.votes_ocsvm}}\"",
+              "queryType": "range"
+            }
+          ],
+          "options": {
+            "showTime": true,
+            "showLevel": false,
+            "showLabels": false,
+            "wrapLogMessage": false,
+            "enableLogDetails": true,
+            "sortOrder": "Descending"
+          }
+        },
+        {
+          "id": 1,
+          "title": "Recent scoring results",
+          "description": "All scored windows, whether flagged or not. Expand a row for details.",
+          "type": "logs",
+          "gridPos": {
+            "x": 0,
+            "y": 53,
+            "w": 12,
+            "h": 9
+          },
+          "datasource": {
+            "type": "loki",
+            "uid": "tlcn-loki"
+          },
+          "targets": [
+            {
+              "refId": "A",
+              "expr": "{job=\"tlcn\",kind=\"detection\"} | json | line_format \"{{.host}} | majority={{.hard_voting}} score={{.soft_voting}}\"",
+              "queryType": "range"
+            }
+          ],
+          "options": {
+            "showTime": true,
+            "showLevel": false,
+            "showLabels": false,
+            "wrapLogMessage": false,
+            "enableLogDetails": true,
+            "sortOrder": "Descending"
+          }
+        },
+        {
+          "id": 4,
+          "title": "Processing latency · p50 and p95",
+          "description": "Seconds from window end until scoring was recorded, not attack detection latency.",
+          "type": "timeseries",
+          "gridPos": {
+            "x": 12,
+            "y": 53,
+            "w": 12,
+            "h": 9
+          },
+          "datasource": {
+            "type": "loki",
+            "uid": "tlcn-loki"
+          },
+          "targets": [
+            {
+              "refId": "A",
+              "expr": "quantile_over_time(0.50, {job=\"tlcn\",kind=\"detection\"} | json | unwrap processing_latency_seconds [5m]) by (job)",
+              "queryType": "range",
+              "legendFormat": "p50"
+            },
+            {
+              "refId": "B",
+              "expr": "quantile_over_time(0.95, {job=\"tlcn\",kind=\"detection\"} | json | unwrap processing_latency_seconds [5m]) by (job)",
+              "queryType": "range",
+              "legendFormat": "p95"
+            }
+          ],
+          "fieldConfig": {
+            "defaults": {
+              "unit": "s",
+              "decimals": 1
+            },
+            "overrides": []
+          },
+          "options": {
+            "legend": {
+              "displayMode": "list",
+              "placement": "bottom",
+              "showLegend": true
+            },
+            "tooltip": {
+              "mode": "multi"
+            }
+          }
+        },
+        {
+          "id": 5,
+          "title": "Source log stream",
+          "description": "SSH, sudo and service logs received from the Ubuntu Server.",
+          "type": "logs",
+          "gridPos": {
+            "x": 0,
+            "y": 62,
+            "w": 24,
+            "h": 10
+          },
+          "datasource": {
+            "type": "loki",
+            "uid": "tlcn-loki"
+          },
+          "targets": [
+            {
+              "refId": "A",
+              "expr": "{job=\"tlcn\",kind=\"event\"} | json | line_format \"{{.host}} | {{.process}} | {{.message}}\"",
+              "queryType": "range"
+            }
+          ],
+          "options": {
+            "showTime": true,
+            "showLevel": false,
+            "showLabels": false,
+            "wrapLogMessage": false,
+            "enableLogDetails": true,
+            "sortOrder": "Descending"
+          }
+        }
+      ]
+    },
+    {
+      "id": 19,
+      "title": "High priority · both flags",
+      "description": "Both detection methods flagged this window. Investigate promptly; this is not a confirmed incident or a calibrated severity score.",
+      "type": "stat",
+      "gridPos": {
+        "x": 20,
+        "y": 4,
+        "w": 4,
+        "h": 4
+      },
+      "datasource": {
+        "type": "loki",
+        "uid": "tlcn-loki"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "sum(count_over_time({job=\"tlcn\",kind=\"detection\"} | json | hard_voting = 1 and soft_voting = 1 [$__range])) or vector(0)",
+          "queryType": "range"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short",
+          "decimals": 0,
+          "color": {
+            "mode": "thresholds"
+          },
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "green",
+                "value": null
+              },
+              {
+                "color": "red",
+                "value": 1
+              }
+            ]
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "reduceOptions": {
+          "values": false,
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": ""
+        },
+        "orientation": "auto",
+        "textMode": "value",
+        "colorMode": "value",
+        "graphMode": "none",
+        "justifyMode": "auto"
+      }
+    }
+  ],
+  "annotations": {
+    "list": []
+  },
+  "description": "Giám sát nhật ký máy chủ Linux: màn hình tổng quan cho người vận hành, chi tiết mô hình và log gốc cho quản trị viên."
+}
