@@ -218,6 +218,8 @@ cd ~/tlcn/evaluation
 
 Người duyệt cần đọc toàn bộ log gốc của từng cửa sổ và xác nhận Normal, bất thường hoặc chưa đủ bằng chứng. **Không đưa tất cả ứng viên vào train theo bộ lọc SSH/sudo.** Tập kiểm thử 44 cửa sổ của chiến dịch `FINAL_20261207_A` đã được dùng để phân tích lỗi; nếu các ví dụ trong đó được đưa vào phát triển mô hình mới, không dùng lại kết quả 44 cửa sổ làm chứng cứ nghiệm thu độc lập cho mô hình mới. Cần một chiến dịch kiểm thử mới sau khi khóa ứng viên mới.
 
+`retrain_knn_ocsvm_dev_20261207.py` là phép thử huấn luyện lại KNN và OCSVM từ 5.000 Normal đã duyệt cùng các cửa sổ Normal không chồng lấn của chiến dịch 44 cửa sổ. Script loại cửa sổ có `sudo` bị từ chối và không dùng chung event ID với cửa sổ bất thường. Chỉ có hai ví dụ SSH Normal độc lập được thêm vào train, nên kết quả trên chiến dịch cũ là **đánh giá phát triển có tái sử dụng dữ liệu**, không phải kiểm thử độc lập. Artifact nằm riêng trong `runtime/learning/` và không được kích hoạt.
+
 Khi chiến dịch mới đã có `windows.jsonl`, `labels.jsonl` được người độc lập duyệt và `freeze.json` chứa SHA-256 của hai tệp, chấm ứng viên bằng `monitor/evaluation/evaluate_normal_shadow.py`. Script kiểm tra nguồn của 5.000 cửa sổ Normal, tính toàn vẹn dữ liệu test, nhãn Human, thời gian và sự kiện không giao thoa. Kết quả lưu trong thư mục riêng và không kích hoạt mô hình:
 
 ```bash
