@@ -220,6 +220,23 @@ Người duyệt cần đọc toàn bộ log gốc của từng cửa sổ và x
 
 `retrain_knn_ocsvm_dev_20261207.py` là phép thử huấn luyện lại KNN và OCSVM từ 5.000 Normal đã duyệt cùng các cửa sổ Normal không chồng lấn của chiến dịch 44 cửa sổ. Script loại cửa sổ có `sudo` bị từ chối và không dùng chung event ID với cửa sổ bất thường. Chỉ có hai ví dụ SSH Normal độc lập được thêm vào train, nên kết quả trên chiến dịch cũ là **đánh giá phát triển có tái sử dụng dữ liệu**, không phải kiểm thử độc lập. Artifact nằm riêng trong `runtime/learning/` và không được kích hoạt.
 
+Khi nhận một bảng rà soát xác thực đã được Human xác nhận, giữ nguyên Excel gốc ngoài Git và xuất riêng CSV có đúng các cột của `review_template.csv`. `freeze_auth_review.py` kiểm tra mã băm của gói nguồn, từng trường nguồn và `event_id`, nhãn, reviewer, lý do và tệp xác nhận gắn với SHA-256 của CSV. Tệp xác nhận phải ghi đúng việc người duyệt đã trực tiếp rà soát và tính độc lập của họ. Chương trình không thể tự xác minh danh tính người duyệt. Gói `windows.jsonl`, `labels.jsonl`, `freeze.json` sau khi khóa nằm ngoài Git.
+
+```bash
+cd ~/tlcn/evaluation
+PACKET="$HOME/tlcn/runtime/review_packets/normal_auth_candidate_MA_DOT"
+../.venv/bin/python freeze_auth_review.py \
+  --packet "$PACKET" --review "$PACKET/human_review_confirmed.csv" \
+  --attestation "$PACKET/human_review_attestation.json" \
+  --output "$PACKET/human_freeze_MA_DOT"
+../.venv/bin/python train_auth_review_shadow.py \
+  --auth-frozen "$PACKET/human_freeze_MA_DOT" --context-policy exclude
+../.venv/bin/python train_auth_review_shadow.py \
+  --auth-frozen "$PACKET/human_freeze_MA_DOT" --context-policy include
+```
+
+Hai chính sách trên là phép so sánh phát triển. `exclude` giữ các cửa sổ Human Normal có lỗi dịch vụ hoặc sudo ngoài tập fit và calibration. `include` đưa một phần chúng vào fit/calibration và giữ một phần để kiểm tra. Cả hai dùng tham số KNN/OCSVM từ pilot, chỉ fit baseline và scaler trên train, kiểm tra không trùng `event_id`, hiệu chỉnh ngưỡng trên Normal calibration và ghi số cờ của từng nhóm vào `runtime/learning/auth_review_candidates/`. Chúng không thay model đang chạy. Nếu cửa sổ Normal khó vẫn bị gắn cờ hoặc chưa có chiến dịch mới chưa từng dùng trong phát triển, chưa được kết luận mô hình đã khắc phục cảnh báo nhầm hay đạt nghiệm thu.
+
 Khi chiến dịch mới đã có `windows.jsonl`, `labels.jsonl` được người độc lập duyệt và `freeze.json` chứa SHA-256 của hai tệp, chấm ứng viên bằng `monitor/evaluation/evaluate_normal_shadow.py`. Script kiểm tra nguồn của 5.000 cửa sổ Normal, tính toàn vẹn dữ liệu test, nhãn Human, thời gian và sự kiện không giao thoa. Kết quả lưu trong thư mục riêng và không kích hoạt mô hình:
 
 ```bash
