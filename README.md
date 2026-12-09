@@ -86,6 +86,13 @@ systemctl is-active rsyslog tlcn-detector tlcn-loki tlcn-grafana alert-notifier 
 
 `active` cho biết dịch vụ đang chạy. `loki_query_status: "success"` xác nhận truy vấn thử thành công. `pending_loki: 0` cho biết tại thời điểm kiểm tra không còn cửa sổ đã chấm điểm chờ gửi sang Loki. Các số đếm tăng theo thời gian; không dùng số trong ảnh chụp cũ làm giá trị cố định. `check_stack.py` ghi thêm `stack-check.json` trên VM.
 
+Với model Human đã kích hoạt, lệnh dưới đây chỉ đọc receipt, model, metrics, trạng thái và các cửa sổ gần đây. Nó kiểm tra checksum, chính sách hard voting, độ mới của dữ liệu và hàng đợi Loki; kết quả `healthy: true` xác nhận luồng hiện tại nhất quán, không phải phép thử phát hiện tấn công mới:
+
+```bash
+cd ~/tlcn
+.venv/bin/python evaluation/check_final_live.py
+```
+
 Nếu cần kiểm tra kênh thu log, trên Ubuntu Server kiểm tra `rsyslog`; trên Monitoring Server kiểm tra cổng nhận TLS và file collector:
 
 ```bash
