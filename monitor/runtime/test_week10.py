@@ -56,4 +56,22 @@ class Tests(unittest.TestCase):
             with patch.object(live,'STATE',root),patch.object(live,'push'):
                 live.tick(db,source,{});s=live.tick(db,source,{})
             self.assertEqual(s['events_total'],2)
+    def test_live_rotation_rejects_truncated_tail_and_advances(self):
+        import live
+        with tempfile.TemporaryDirectory() as d:
+            root=Path(d);source=root/'collector.jsonl'
+            source.write_bytes(json.dumps(record()).encode()+b'\n'+b'{"truncated":')
+            old=source.stat();old_inode=f'{old.st_dev}:{old.st_ino}'
+            source.rename(root/'collector.jsonl.1')
+            source.write_bytes(json.dumps(record(stamp='2026-10-25T10:00:31Z')).encode()+b'\n')
+            current=source.stat();current_inode=f'{current.st_dev}:{current.st_ino}'
+            db=sqlite3.connect(':memory:')
+            db.executescript('create table events(id text primary key,time real,host text,received text,json text);create table state(key text primary key,value text);create table scored(id text primary key,window_end text,json text,pushed integer);create table rejected(id integer primary key,inode text,offset integer,raw_base64 text,error text);')
+            db.execute('insert into state values(?,?)',('position',json.dumps({'inode':old_inode,'offset':0})))
+            with patch.object(live,'STATE',root),patch.object(live,'push'):
+                first=live.tick(db,source,{})
+                second=live.tick(db,source,{})
+            self.assertEqual(first['position']['inode'],current_inode)
+            self.assertEqual(second['events_total'],2)
+            self.assertEqual(db.execute('select count(*) from rejected').fetchone()[0],1)
 if __name__=='__main__':unittest.main(verbosity=2)

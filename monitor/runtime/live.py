@@ -38,7 +38,10 @@ def tick(db,source,artifact):
         while True:
             offset=f.tell();line=f.readline()
             if not line:break
-            if not line.endswith(b'\n'):f.seek(offset);break
+            # An active file may still receive the rest of a line. A rotated
+            # file will not: parse its final record or preserve it as rejected,
+            # then advance to the replacement instead of waiting forever.
+            if not line.endswith(b'\n') and source==active_source:f.seek(offset);break
             try:
                 r=json.loads(line)
                 if r['program'] in ('sshd','sudo','systemd'):
@@ -59,7 +62,7 @@ def tick(db,source,artifact):
     for w in windows(events):
         if dt(w['window_end']).timestamp()>cutoff:continue
         if db.execute('select 1 from scored where id=?',(w['window_id'],)).fetchone():continue
-        result=predict(artifact,[w])[0];result['alert_time']=datetime.now(timezone.utc).isoformat();result['processing_latency_seconds']=time.time()-dt(w['window_end']).timestamp();result['event_count']=len(w['events']);result['phase']='live_pilot';result['model_sha256']=MODEL_SHA256
+        result=predict(artifact,[w])[0];result['alert_time']=datetime.now(timezone.utc).isoformat();result['processing_latency_seconds']=time.time()-dt(w['window_end']).timestamp();result['event_count']=len(w['events']);result['phase']='live_ai_heldout_evaluated' if artifact.get('status')=='ai_heldout_evaluated' else 'live_pilot';result['model_sha256']=MODEL_SHA256
         db.execute('insert into scored values(?,?,?,0)',(w['window_id'],w['window_end'],json.dumps(result)));scored.append(result)
         if result['hard_voting'] or result['soft_voting']:
             with (STATE/'alerts.jsonl').open('a') as f:f.write(json.dumps(result)+'\n')
@@ -68,12 +71,24 @@ def tick(db,source,artifact):
     if pending:
         push([json.loads(row[1]) for row in pending]);db.executemany('update scored set pushed=1 where id=?',[(row[0],) for row in pending]);db.commit()
     lags=[r['processing_latency_seconds'] for r in scored]
-    state={'at_utc':datetime.now(timezone.utc).isoformat(),'ingested':ingested,'duplicate_records_skipped':duplicates,'events_total':db.execute('select count(*) from events').fetchone()[0],'scored_total':db.execute('select count(*) from scored').fetchone()[0],'pending_loki':db.execute('select count(*) from scored where pushed=0').fetchone()[0],'position':position,'model_status':'pilot_not_final','late_event_policy':'Persist all events; finalized windows are not revised; lateness beyond 5s requires offline reconciliation'}
+    state={'at_utc':datetime.now(timezone.utc).isoformat(),'ingested':ingested,'duplicate_records_skipped':duplicates,'events_total':db.execute('select count(*) from events').fetchone()[0],'scored_total':db.execute('select count(*) from scored').fetchone()[0],'pending_loki':db.execute('select count(*) from scored where pushed=0').fetchone()[0],'position':position,'model_status':artifact.get('status','pilot_not_final'),'late_event_policy':'Persist all events; finalized windows are not revised; lateness beyond 5s requires offline reconciliation'}
     (STATE/'status.json').write_text(json.dumps(state,indent=2));return state
 def main():
     global MODEL_SHA256
     p=argparse.ArgumentParser();p.add_argument('--once',action='store_true');a=p.parse_args();logging.basicConfig(level=logging.INFO)
-    artifact=joblib.load(ROOT/'active/models.joblib');MODEL_SHA256=hashlib.sha256((ROOT/'active/models.joblib').read_bytes()).hexdigest();db=sqlite3.connect(STATE/'events.sqlite');db.executescript('create table if not exists events(id text primary key,time real,host text,received text,json text);create index if not exists event_time on events(time);create table if not exists state(key text primary key,value text);create table if not exists scored(id text primary key,window_end text,json text,pushed integer);create table if not exists rejected(id integer primary key,inode text,offset integer,raw_base64 text,error text);')
+    artifact=joblib.load(ROOT/'active/models.joblib');MODEL_SHA256=hashlib.sha256((ROOT/'active/models.joblib').read_bytes()).hexdigest()
+    receipt_path=ROOT/'active/deployment.json'
+    if receipt_path.exists():
+        receipt=json.loads(receipt_path.read_text())
+        metrics_path=(ROOT.parent/receipt.get('metrics_relative_path','')).resolve()
+        metrics_sha256=(hashlib.sha256(metrics_path.read_bytes()).hexdigest()
+                        if ROOT.parent.resolve() in metrics_path.parents and metrics_path.is_file() else None)
+        if (receipt.get('model_sha256')==MODEL_SHA256 and receipt.get('metrics_sha256')==metrics_sha256
+                and receipt.get('label_policy')=='ai_ground_truth_user_approved' and receipt.get('test_windows',0)>0):
+            artifact['status']='ai_heldout_evaluated'
+        else:
+            logging.warning('AI deployment receipt mismatch; retaining artifact status')
+    db=sqlite3.connect(STATE/'events.sqlite');db.executescript('create table if not exists events(id text primary key,time real,host text,received text,json text);create index if not exists event_time on events(time);create table if not exists state(key text primary key,value text);create table if not exists scored(id text primary key,window_end text,json text,pushed integer);create table if not exists rejected(id integer primary key,inode text,offset integer,raw_base64 text,error text);')
     if 'pushed' not in {r[1] for r in db.execute('pragma table_info(events)')}:db.execute('alter table events add column pushed integer not null default 0');db.commit()
     while True:
         try:logging.info(json.dumps(tick(db,Path('/var/log/tlcn/collector.jsonl'),artifact)))
