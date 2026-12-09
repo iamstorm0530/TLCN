@@ -58,7 +58,7 @@ python3 -m venv .venv
 cd monitor
 ../.venv/bin/python -m unittest discover -s tests -q
 cd runtime
-../../.venv/bin/python -m unittest test_week10 test_ai_assistant test_alert_notifier test_human_review -q
+../../.venv/bin/python -m unittest test_week10 test_ai_assistant test_alert_notifier test_human_review test_alert_policy -q
 ```
 
 **Trên Monitoring Server đang chạy:** mã trong `monitor/` của Git đã được đặt trực tiếp tại `~/tlcn/`. Máy ảo **không có** `~/tlcn/monitor/`; môi trường ảo ở `~/tlcn/.venv/`. Dùng đúng các lệnh sau, kể cả khi terminal đang ở thư mục khác:
@@ -67,7 +67,7 @@ cd runtime
 cd ~/tlcn
 .venv/bin/python -m unittest discover -s tests -q
 cd ~/tlcn/runtime
-../.venv/bin/python -m unittest test_week10 test_ai_assistant test_alert_notifier test_human_review -q
+../.venv/bin/python -m unittest test_week10 test_ai_assistant test_alert_notifier test_human_review test_alert_policy -q
 ```
 
 Trên Windows, Python trong môi trường ảo là `.venv\Scripts\python.exe`. Một số mã/kiểm thử sử dụng thư viện Linux như `resource`, nên Linux hoặc Codex Cloud là môi trường phù hợp để kiểm tra đầy đủ. `monitor/runtime/requirements-lock.txt` ghi lại phiên bản trên VM, gồm cả gói phụ thuộc Ubuntu; không dùng tệp này thay cho `requirements-dev.txt` để cài môi trường Cloud.
@@ -76,11 +76,11 @@ Trên Windows, Python trong môi trường ảo là `.venv\Scripts\python.exe`. 
 
 ## 4. Khởi động và kiểm tra hệ thống lab
 
-Trên Monitoring Server, các dịch vụ chính là `tlcn-detector`, `tlcn-loki`, `tlcn-grafana` và `alert-notifier`. `rsyslog` nhận log từ Ubuntu Server. Kiểm tra trạng thái trước khi xem dashboard:
+Trên Monitoring Server, các dịch vụ chính là `tlcn-detector`, `tlcn-loki`, `tlcn-grafana`, `alert-notifier` và `tlcn-ai-assistant`. `rsyslog` nhận log từ Ubuntu Server. Kiểm tra trạng thái trước khi xem dashboard:
 
 ```bash
 cd ~/tlcn/runtime
-systemctl is-active rsyslog tlcn-detector tlcn-loki tlcn-grafana alert-notifier
+systemctl is-active rsyslog tlcn-detector tlcn-loki tlcn-grafana alert-notifier tlcn-ai-assistant
 ../.venv/bin/python check_stack.py | jq '{dashboard_panels,loki_query_status,loki_returned_entries,detector:{events_total:.detector.events_total,scored_total:.detector.scored_total,pending_loki:.detector.pending_loki,model_status:.detector.model_status}}'
 ```
 
@@ -161,7 +161,7 @@ Danh sách **Needs attention** giữ cảnh báo chưa được Human kết lu�
 
 Bong bóng chat cố định trên dashboard cho phép chọn 1, 6 hoặc 24 giờ, bấm **Tóm tắt** và hỏi trong phạm vi log bảo mật của đề tài. Chat dùng thống kê và tối đa tám cửa sổ gắn cờ gần nhất, không nhận log gốc từ dashboard. Giới hạn phạm vi câu hỏi là quy tắc ứng dụng và nội dung nhắc mô hình, **không phải huấn luyện lại DeepSeek**. Chat không sửa điểm, log hoặc nhãn. Xem hướng dẫn và cách kiểm tra API trong `monitor/runtime/AI_ASSISTANT.md`.
 
-Nếu trang AI báo `ERR_CONNECTION_REFUSED`, kiểm tra SSH tunnel và trên VM chạy `curl -s http://127.0.0.1:8765/health`. Nếu tiến trình AI chưa chạy, từ `~/tlcn/runtime` chạy `python3 ai_assistant.py` trong một terminal riêng. Khóa DeepSeek được cấu hình bằng `~/.config/tlcn/deepseek.key` quyền `0600` hoặc biến môi trường `DEEPSEEK_API_KEY`; không nhập khóa vào trình duyệt hay repository. Không có khóa vẫn có thể xem log và ghi review, nhưng không phân tích bằng DeepSeek.
+Nếu trang AI báo `ERR_CONNECTION_REFUSED`, kiểm tra SSH tunnel rồi trên VM chạy `systemctl is-active tlcn-ai-assistant` và `curl -s http://127.0.0.1:8765/health`. Unit `monitor/runtime/tlcn-ai-assistant.service` chạy trang AI qua systemd và tự khởi động lại khi tiến trình lỗi; việc cài unit vào `/etc/systemd/system/` cần quyền quản trị theo quy định lab. Khóa DeepSeek được cấu hình bằng `~/.config/tlcn/deepseek.key` quyền `0600` hoặc biến môi trường `DEEPSEEK_API_KEY`; không nhập khóa vào trình duyệt hay repository. Không có khóa vẫn có thể xem log và ghi review, nhưng không phân tích bằng DeepSeek.
 
 ## 6. Dữ liệu, nhãn và quy trình mô hình
 

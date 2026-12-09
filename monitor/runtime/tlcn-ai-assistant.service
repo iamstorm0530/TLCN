@@ -1,0 +1,22 @@
+[Unit]
+Description=TLCN AI log review interface
+After=tlcn-detector.service network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+User=monitor
+Group=monitor
+WorkingDirectory=/home/monitor/tlcn/runtime
+ExecStart=/home/monitor/tlcn/.venv/bin/python /home/monitor/tlcn/runtime/ai_assistant.py
+Restart=on-failure
+RestartSec=5
+NoNewPrivileges=true
+ProtectSystem=strict
+ProtectHome=read-only
+PrivateTmp=true
+ReadWritePaths=/home/monitor/tlcn/runtime/live
+UMask=0077
+
+[Install]
+WantedBy=multi-user.target
