@@ -394,4 +394,16 @@ sha256sum runtime/active/models.joblib
 
 Chiến dịch `FINAL_20261209_FOCUSED_A` chạy 10 lượt mỗi S1–S5 sau thời điểm khóa. Chỉ khi đủ 50 manifest có log thực nhận mới chạy `prepare_final_review.py` để xuất cửa sổ và `review_template.csv`. Ái Trân/Bảo Trân phải đọc log gốc và tự ghi nhãn, tên, lý do, trạng thái `reviewed_by_independent_member` vào từng cửa sổ. `freeze_final_review.py` kiểm tra đủ dòng và giữ checksum. `score_locked_final.py` từ chối test trước thời điểm khóa, model bị thay đổi, thiếu nhãn Human hoặc trùng event ID với các gói phát triển. Ngưỡng quyết định đã công bố: Recall ≥ 0,8, F1 ≥ 0,75, FPR ≤ 0,05 trên **hard voting** ở mức cửa sổ. Nếu không đạt, ghi kết quả không đạt; không chỉnh ngưỡng rồi chấm lại chính test này.
 
-Model active **chưa** đổi sang ứng viên. Không commit manifest, log, nhãn, model hoặc kết quả thử nghiệm lên GitHub. Báo cáo phải phân biệt rõ 50 lượt thao tác với số cửa sổ trượt được Human gán nhãn; các cửa sổ trượt có thể chồng lấn hoặc chứa nhiều kịch bản.
+Trong lab hiện tại, model được kích hoạt sau khi gói Human và phép chấm qua kiểm tra checksum. `runtime/active/deployment.json` ghi đường dẫn kết quả, checksum model, chính sách nhãn và quy tắc quyết định `hard_voting_two_of_three`. Detector lưu cả hard voting và soft voting để đối chiếu, nhưng notifier và danh sách AI dùng quyết định đã chọn của artifact mới. Bản model/receipt trước khi đổi được giữ trong `runtime/active/deployment_backups/` để khôi phục nếu cần. Có thể kiểm tra trạng thái bằng:
+
+```bash
+cd ~/tlcn
+.venv/bin/python evaluation/lock_candidate.py verify \
+  --candidate runtime/learning/focused_candidates/20261209T063403Z-88195bbe
+sha256sum runtime/active/models.joblib
+cat runtime/active/deployment.json
+systemctl is-active tlcn-detector.service alert-notifier.service
+cat runtime/live/status.json
+```
+
+`deploy_focused_candidate.py check` chỉ kiểm tra điều kiện kích hoạt; `activate` sao lưu rồi thay artifact và cần khởi động lại dịch vụ để nạp bản mới. Việc khởi động lại cần quyền quản trị theo quy định lab. Không commit manifest, log, nhãn, model hoặc kết quả thử nghiệm lên GitHub. Báo cáo phải phân biệt rõ số lượt thao tác với số cửa sổ trượt có nhãn Human; các cửa sổ có thể chồng lấn hoặc chứa nhiều kịch bản.

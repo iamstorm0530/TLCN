@@ -2,7 +2,7 @@
   "uid": "linux-security-log-anomaly",
   "title": "Linux Security Log Monitoring",
   "schemaVersion": 39,
-  "version": 10,
+  "version": 11,
   "editable": false,
   "refresh": "10s",
   "time": {
@@ -153,7 +153,7 @@
       "targets": [
         {
           "refId": "A",
-          "expr": "sum(count_over_time({job=\"tlcn\",kind=\"detection\"} | json | hard_voting = 1 and soft_voting = 0 or hard_voting = 0 and soft_voting = 1 [$__range])) or vector(0)",
+          "expr": "sum(count_over_time({job=\"tlcn\",kind=\"detection\"} | json | ((alert_decision = 1) or (alert_decision = \"\" and (hard_voting = 1 or soft_voting = 1))) and ((hard_voting = 1 and soft_voting = 0) or (hard_voting = 0 and soft_voting = 1)) [$__range])) or vector(0)",
           "queryType": "range"
         }
       ],
@@ -197,8 +197,8 @@
     },
     {
       "id": 17,
-      "title": "Info · no model flag",
-      "description": "No model flag. This does not prove the window is safe.",
+      "title": "Info · no selected alert",
+      "description": "No selected alert. Model votes remain available for inspection; this does not prove safety.",
       "type": "stat",
       "gridPos": {
         "x": 10,
@@ -213,7 +213,7 @@
       "targets": [
         {
           "refId": "A",
-          "expr": "sum(count_over_time({job=\"tlcn\",kind=\"detection\"} | json | hard_voting = 0 and soft_voting = 0 [$__range])) or vector(0)",
+          "expr": "sum(count_over_time({job=\"tlcn\",kind=\"detection\"} | json | (alert_decision = 0) or (alert_decision = \"\" and hard_voting = 0 and soft_voting = 0) [$__range])) or vector(0)",
           "queryType": "range"
         }
       ],
@@ -255,7 +255,7 @@
       },
       "options": {
         "mode": "html",
-        "content": "<div style=\"display:flex;align-items:center;gap:24px;height:100%\"><div style=\"width:170px;flex-shrink:0;font-size:18px;font-weight:600\">How to respond</div><div><p style=\"margin:0\"><strong>Info:</strong> no flags. <strong>Warning:</strong> one flag. <strong>High priority:</strong> both flags. Flags are review priorities, not confirmed incidents.</p><p style=\"margin:6px 0 0\">Check source logs, host and time. Sliding windows may overlap.</p></div></div>"
+        "content": "<div style=\"display:flex;align-items:center;gap:24px;height:100%\"><div style=\"width:170px;flex-shrink:0;font-size:18px;font-weight:600\">How to respond</div><div><p style=\"margin:0\"><strong>Info:</strong> no selected alert. <strong>Warning:</strong> one flag. <strong>High priority:</strong> both flags. Flags are review priorities, not confirmed incidents.</p><p style=\"margin:6px 0 0\">Check source logs, host and time. Sliding windows may overlap.</p></div></div>"
       }
     },
     {
@@ -276,7 +276,7 @@
       "targets": [
         {
           "refId": "A",
-          "expr": "{job=\"tlcn\",kind=\"detection\"} | json | hard_voting = 1 or soft_voting = 1 | line_format `{\"window_start\":\"{{.window_start}}\",\"host\":\"{{.host}}\",\"event_count\":{{.event_count}},\"window_id\":\"{{.window_id}}\",\"window_end\":\"{{.window_end}}\",\"start_ms\":{{unixEpochMillis (toDateInZone \"2006-01-02T15:04:05Z07:00\" \"UTC\" .window_start)}},\"end_ms\":{{unixEpochMillis (toDateInZone \"2006-01-02T15:04:05Z07:00\" \"UTC\" .window_end)}},\"search_from_ms\":{{sub (unixEpochMillis (toDateInZone \"2006-01-02T15:04:05Z07:00\" \"UTC\" .window_start)) 300000}},\"search_to_ms\":{{add (unixEpochMillis (toDateInZone \"2006-01-02T15:04:05Z07:00\" \"UTC\" .window_end)) 300000}}}`",
+          "expr": "{job=\"tlcn\",kind=\"detection\"} | json | (alert_decision = 1) or (alert_decision = \"\" and (hard_voting = 1 or soft_voting = 1)) | line_format `{\"window_start\":\"{{.window_start}}\",\"host\":\"{{.host}}\",\"event_count\":{{.event_count}},\"window_id\":\"{{.window_id}}\",\"window_end\":\"{{.window_end}}\",\"start_ms\":{{unixEpochMillis (toDateInZone \"2006-01-02T15:04:05Z07:00\" \"UTC\" .window_start)}},\"end_ms\":{{unixEpochMillis (toDateInZone \"2006-01-02T15:04:05Z07:00\" \"UTC\" .window_end)}},\"search_from_ms\":{{sub (unixEpochMillis (toDateInZone \"2006-01-02T15:04:05Z07:00\" \"UTC\" .window_start)) 300000}},\"search_to_ms\":{{add (unixEpochMillis (toDateInZone \"2006-01-02T15:04:05Z07:00\" \"UTC\" .window_end)) 300000}}}`",
           "queryType": "range",
           "maxLines": 1000
         }
@@ -872,7 +872,7 @@
       "targets": [
         {
           "refId": "A",
-          "expr": "sum(count_over_time({job=\"tlcn\",kind=\"detection\"} | json | hard_voting = 1 and soft_voting = 1 [$__range])) or vector(0)",
+          "expr": "sum(count_over_time({job=\"tlcn\",kind=\"detection\"} | json | ((alert_decision = 1) or (alert_decision = \"\" and (hard_voting = 1 or soft_voting = 1))) and hard_voting = 1 and soft_voting = 1 [$__range])) or vector(0)",
           "queryType": "range"
         }
       ],

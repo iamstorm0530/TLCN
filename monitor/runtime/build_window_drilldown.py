@@ -10,6 +10,8 @@ from pathlib import Path
 
 SOURCE_UID = "linux-security-log-anomaly"
 AI_WINDOW_LIST = "http://127.0.0.1:8765/"
+SELECTED_ALERT = ('(alert_decision = 1) or (alert_decision = "" and '
+                  '(hard_voting = 1 or soft_voting = 1))')
 ALERT_LINE = (
     '`{"window_start":"{{.window_start}}","host":"{{.host}}",'
     '"event_count":{{.event_count}},"window_id":"{{.window_id}}",'
@@ -21,7 +23,7 @@ ALERT_LINE = (
 )
 ALERT_QUERY = (
     '{job="tlcn",kind="detection"} | json | '
-    'hard_voting = 1 or soft_voting = 1 | line_format ' + ALERT_LINE
+    f'{SELECTED_ALERT} | line_format ' + ALERT_LINE
 )
 
 
@@ -80,15 +82,15 @@ def build(main):
         by_id[ident]["gridPos"].update(x=xpos, w=width)
     by_id[6]["title"] = "Logs received / 5 min"
     by_id[7]["title"] = "Windows analyzed"
-    by_id[17]["title"] = "Info · no model flag"
+    by_id[17]["title"] = "Info · no selected alert"
     by_id[16]["title"] = "Warning · one flag"
     by_id[16]["description"] = (
         "One detection method flagged this window. Review priority only; not a confirmed incident."
     )
     by_id[16]["targets"][0]["expr"] = (
         'sum(count_over_time({job="tlcn",kind="detection"} | json | '
-        'hard_voting = 1 and soft_voting = 0 or '
-        'hard_voting = 0 and soft_voting = 1 [$__range])) or vector(0)'
+        f'({SELECTED_ALERT}) and ((hard_voting = 1 and soft_voting = 0) or '
+        '(hard_voting = 0 and soft_voting = 1)) [$__range])) or vector(0)'
     )
     by_id[16]["fieldConfig"]["defaults"]["thresholds"] = {
         "mode": "absolute", "steps": [{"color": "green", "value": None},
@@ -103,7 +105,8 @@ def build(main):
     high["gridPos"].update(x=20, w=4)
     high["targets"][0]["expr"] = (
         'sum(count_over_time({job="tlcn",kind="detection"} | json | '
-        'hard_voting = 1 and soft_voting = 1 [$__range])) or vector(0)'
+        f'({SELECTED_ALERT}) and hard_voting = 1 and soft_voting = 1 '
+        '[$__range])) or vector(0)'
     )
     high["fieldConfig"]["defaults"]["thresholds"] = {
         "mode": "absolute", "steps": [{"color": "green", "value": None},
@@ -120,7 +123,7 @@ def build(main):
         '<div style="display:flex;align-items:center;gap:24px;height:100%">'
         '<div style="width:170px;flex-shrink:0;font-size:18px;font-weight:600">'
         'How to respond</div>'
-        '<div><p style="margin:0"><strong>Info:</strong> no flags. '
+        '<div><p style="margin:0"><strong>Info:</strong> no selected alert. '
         '<strong>Warning:</strong> one flag. '
         '<strong>High priority:</strong> both flags. '
         'Flags are review priorities, not confirmed incidents.</p>'
@@ -159,7 +162,7 @@ def build(main):
     by_id[6]["fieldConfig"]["defaults"]["links"] = []
     by_id[6]["description"] = "Source logs received in the last five minutes."
     by_id[7]["description"] = "Number of scored log windows in the selected time range."
-    by_id[17]["description"] = "No model flag. This does not prove the window is safe."
+    by_id[17]["description"] = "No selected alert. Model votes remain available for inspection; this does not prove safety."
     by_id[14]["title"] = "Incoming log volume over time"
     by_id[14]["description"] = (
         "Each point counts source logs received in the preceding five minutes. "

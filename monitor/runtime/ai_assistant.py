@@ -23,6 +23,7 @@ from pathlib import Path
 from urllib.parse import parse_qs, urlparse
 
 from alert_explainer import explain
+from alert_policy import selected_alert
 from human_review import latest_ai, latest_review_decisions, review_history, save_ai, save_review
 import review_learning
 
@@ -123,7 +124,7 @@ def recent_alerts(limit: int = 30, *, reviewed_routine: bool | None = None,
     with connection() as db:
         for row in db.execute("SELECT json FROM scored ORDER BY window_end DESC"):
             scored = json.loads(row[0])
-            if not (scored.get("hard_voting") or scored.get("soft_voting")):
+            if not selected_alert(scored):
                 continue
             routine = decisions.get(scored["window_id"]) == "routine"
             if reviewed_routine is not None and routine != reviewed_routine:
@@ -366,7 +367,7 @@ def dashboard_snapshot(hours: int = 1, *, now: dt.datetime | None = None) -> dic
             (cutoff.timestamp(), now.timestamp()),
         ).fetchall()
     windows = [json.loads(row[0]) for row in rows]
-    flagged = [row for row in windows if row.get("hard_voting") or row.get("soft_voting")]
+    flagged = [row for row in windows if selected_alert(row)]
     recent = []
     for row in flagged[:8]:
         recent.append({

@@ -25,6 +25,7 @@ from pathlib import Path
 from xml.sax.saxutils import escape as xml_escape
 
 from alert_explainer import explain
+from alert_policy import selected_alert
 
 
 ROOT = Path(__file__).resolve().parent
@@ -209,7 +210,7 @@ def tick(config: dict[str, str], state: sqlite3.Connection,
     results = []
     for rowid, raw in rows:
         scored = json.loads(raw)
-        if scored.get("hard_voting") or scored.get("soft_voting"):
+        if selected_alert(scored):
             signal = notification(scored, window_events(source, scored))
             now = utc_now()
             for channel, enabled, eligible, sender in (

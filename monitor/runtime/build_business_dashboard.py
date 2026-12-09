@@ -11,6 +11,11 @@ from pathlib import Path
 
 from build_window_drilldown import build as add_window_drilldown
 
+SELECTED_ALERT = ('(alert_decision = 1) or (alert_decision = "" and '
+                  '(hard_voting = 1 or soft_voting = 1))')
+NO_ALERT = ('(alert_decision = 0) or (alert_decision = "" and '
+            'hard_voting = 0 and soft_voting = 0)')
+
 
 def place(panel, x, y, width, height):
     panel["gridPos"] = {"x": x, "y": y, "w": width, "h": height}
@@ -82,7 +87,7 @@ def main():
         "Cửa sổ có ít nhất một cách kết hợp đánh dấu bất thường, đếm đúng một lần. "
         "Đây là dấu hiệu cần xác minh, không phải số cuộc tấn công.",
         'sum(count_over_time({job="tlcn",kind="detection"} | json | '
-        'hard_voting = 1 or soft_voting = 1 [$__range])) or vector(0)',
+        f'{SELECTED_ALERT} [$__range])) or vector(0)',
         12, "orange", [("green", None), ("orange", 1)],
     )
     unmarked = stat(
@@ -90,7 +95,7 @@ def main():
         "Cửa sổ có cả hai kết quả bằng 0. Đây là kết quả sàng lọc, "
         "không chứng minh máy chủ an toàn tuyệt đối.",
         'sum(count_over_time({job="tlcn",kind="detection"} | json | '
-        'hard_voting = 0 and soft_voting = 0 [$__range])) or vector(0)',
+        f'{NO_ALERT} [$__range])) or vector(0)',
         18, "blue",
     )
     guide = text_panel(
@@ -116,7 +121,7 @@ def main():
     place(alerts, 0, 10, 24, 10)
     alerts["targets"][0]["expr"] = (
         '{job="tlcn",kind="detection"} | json | '
-        'hard_voting = 1 or soft_voting = 1 | '
+        f'{SELECTED_ALERT} | '
         'line_format "Máy {{.host}} | {{.event_count}} bản ghi | Cần xác minh"'
     )
     alerts["options"]["wrapLogMessage"] = True
