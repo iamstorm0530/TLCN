@@ -376,3 +376,22 @@ Lệnh `--dry-run` chỉ tạo nội dung xem trước; giá trị `WINDOW_ID` m
 - `monitor/runtime/install_monitor.py` và cấu hình lab có thể khác nhau ở một số tùy chọn Grafana, như `preinstall_auto_update = false` đang dùng trên VM. Không chạy lại installer hay chép đè cấu hình dịch vụ trên hệ thống đang hoạt động chỉ để khớp bản nguồn; kiểm tra và sao lưu cấu hình hiện tại trước khi triển khai thay đổi.
 
 Khi cần làm tiếp bằng Codex Cloud trên laptop khác, kết nối repository private này và chạy kiểm thử nguồn ở mục 3. Muốn kiểm tra tích hợp, cần truy cập ba VM và dữ liệu lab qua kênh được cấp quyền. Repository được thiết kế để tiếp tục phát triển mã, **không** là bản sao chứa toàn bộ trạng thái thực nghiệm của hệ thống đang chạy.
+
+## 10. Ứng viên giảm cảnh báo nhầm và phép thử mới
+
+Sau chiến dịch Human 44 cửa sổ, model active còn 7/26 cửa sổ Normal bị soft voting gắn cờ. Gói đó đã được dùng phân tích lỗi nên không dùng lại để nghiệm thu mô hình được thiết kế từ lỗi ấy. Hai gói Human bổ sung gồm 61 cửa sổ xác thực (45 Normal, 16 bất thường) và 10 cửa sổ Normal; quyết định và người duyệt dựa trên xác nhận của người dùng, phần mềm chỉ kiểm tra cấu trúc và checksum.
+
+`monitor/evaluation/analyze_dev_scores.py` cho thấy nâng ngưỡng cũ để giảm cảnh báo nhầm sẽ bỏ sót hầu hết các bất thường phát triển. `train_focused_shadow.py` vì vậy thử ba thuật toán cũ với sáu đặc trưng tập trung vào lỗi xác thực, sudo và chuỗi khởi động lặp của cùng dịch vụ. Tập fit gồm 317 cửa sổ Normal; tập hiệu chỉnh gồm 69 cửa sổ Normal. **Quy tắc đã chọn trước test mới là hard voting 2/3.** Các nhóm chẩn đoán cũ chỉ là dữ liệu phát triển, dù kết quả có vẻ tốt cũng không được gọi là nghiệm thu độc lập.
+
+Ứng viên trên Monitoring Server nằm trong `runtime/learning/focused_candidates/20261209T063403Z-88195bbe/`; `model_lock.json` ghi SHA-256 của model ứng viên, bản sao model active dùng đối chứng, mã đặc trưng và thời điểm khóa trước khi chạy chiến dịch mới. Kiểm tra nguyên vẹn bằng lệnh:
+
+```bash
+cd ~/tlcn
+.venv/bin/python evaluation/lock_candidate.py verify \
+  --candidate runtime/learning/focused_candidates/20261209T063403Z-88195bbe
+sha256sum runtime/active/models.joblib
+```
+
+Chiến dịch `FINAL_20261209_FOCUSED_A` chạy 10 lượt mỗi S1–S5 sau thời điểm khóa. Chỉ khi đủ 50 manifest có log thực nhận mới chạy `prepare_final_review.py` để xuất cửa sổ và `review_template.csv`. Ái Trân/Bảo Trân phải đọc log gốc và tự ghi nhãn, tên, lý do, trạng thái `reviewed_by_independent_member` vào từng cửa sổ. `freeze_final_review.py` kiểm tra đủ dòng và giữ checksum. `score_locked_final.py` từ chối test trước thời điểm khóa, model bị thay đổi, thiếu nhãn Human hoặc trùng event ID với các gói phát triển. Ngưỡng quyết định đã công bố: Recall ≥ 0,8, F1 ≥ 0,75, FPR ≤ 0,05 trên **hard voting** ở mức cửa sổ. Nếu không đạt, ghi kết quả không đạt; không chỉnh ngưỡng rồi chấm lại chính test này.
+
+Model active **chưa** đổi sang ứng viên. Không commit manifest, log, nhãn, model hoặc kết quả thử nghiệm lên GitHub. Báo cáo phải phân biệt rõ 50 lượt thao tác với số cửa sổ trượt được Human gán nhãn; các cửa sổ trượt có thể chồng lấn hoặc chứa nhiều kịch bản.

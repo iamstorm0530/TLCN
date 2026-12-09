@@ -3,7 +3,7 @@ from unittest.mock import patch
 from pathlib import Path
 import numpy as np
 from events import normalize,dedup,windows,labels
-from models import ranks,threshold,metrics,baseline_of,feature,fit
+from models import ranks,threshold,metrics,baseline_of,feature,fit,service_start_burst_10s
 
 def record(message='Invalid user absent from 192.168.10.30 port 5000',program='sshd',stamp='2026-10-25T10:00:30.100000Z'):
     return {'event_time':stamp,'received_at':'2026-10-25T10:00:31Z','host':'ubuntu-server','program':program,'facility':'auth','severity':'info','message':message,'raw_message':f'<38>1 {stamp} ubuntu-server {program} 123 - - {message}'}
@@ -22,6 +22,14 @@ class Tests(unittest.TestCase):
         e=normalize(record('pam_unix(sudo:session): session closed for user root','sudo'));self.assertEqual(e['event_type'],'other')
     def test_service_restart(self):
         e=normalize(record('Started tlcn-demo.service - TLCN isolated demo service.','systemd'));w=windows([e])[0];self.assertEqual(feature(w,{})['restart_count'],1)
+    def test_service_start_burst_counts_same_unit_and_half_open_span(self):
+        entries=[('2026-10-25T10:00:00Z','demo.service'),
+                 ('2026-10-25T10:00:09Z','demo.service'),
+                 ('2026-10-25T10:00:10Z','demo.service'),
+                 ('2026-10-25T10:00:10Z','other.service')]
+        sample={'events':[{'event_time':time,'service':service,
+                           'message':'Starting '+service} for time,service in entries]}
+        self.assertEqual(service_start_burst_10s(sample),2)
     def test_two_overlapping_memberships_and_host_isolation(self):
         a=normalize(record());b=copy.deepcopy(a);b['host']='other';ws=windows([a,b]);self.assertEqual(len(ws),4);self.assertTrue(all(len({e['host'] for e in w['events']})==1 for w in ws))
     def test_half_open_boundary(self):

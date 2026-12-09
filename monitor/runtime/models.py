@@ -1,4 +1,5 @@
 import json,sys,time,hashlib,resource
+from collections import defaultdict
 from pathlib import Path
 import joblib,numpy as np
 from sklearn.ensemble import IsolationForest
@@ -13,9 +14,24 @@ from events import dt,read_jsonl,write_jsonl
 def baseline_of(events):
     hosts={e['host'] for e in events}
     return {h:{'ips':sorted({e['src_ip'] for e in events if e['host']==h and e.get('src_ip')}),'users':sorted({e['user'] for e in events if e['host']==h and e.get('user')})} for h in hosts}
+def service_start_burst_10s(window):
+    """Largest count of starts of one service in any half-open ten-second span."""
+    starts=defaultdict(list)
+    for event in window['events']:
+        service=event.get('service')
+        if service and (event.get('message') or '').startswith('Starting '):
+            starts[service].append(dt(event['event_time']))
+    maximum=0
+    for times in starts.values():
+        times.sort();left=0
+        for right,stamp in enumerate(times):
+            while (stamp-times[left]).total_seconds()>=10:left+=1
+            maximum=max(maximum,right-left+1)
+    return maximum
 def feature(w,baseline):
     b=baseline.get(w['host'],{'ips':[],'users':[]});f=extract_features(w,set(b['ips']),set(b['users']))
     f['sudo_count']=sum(e['event_type']=='sudo' for e in w['events'])
+    f['service_start_burst_10s']=service_start_burst_10s(w)
     for t in ['ssh_login','invalid_user','sudo','service','other']:f['event_type_'+t]=int(any(e['event_type']==t for e in w['events']))
     for s in ['ssh','sudo','service','other']:f['source_'+s]=int(any(e['source_type']==s for e in w['events']))
     return {k:v for k,v in f.items() if k not in ('window_id','window_start','window_end')}
