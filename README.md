@@ -414,3 +414,7 @@ cat runtime/live/status.json
 ```
 
 `deploy_focused_candidate.py check` chỉ kiểm tra điều kiện kích hoạt; `activate` sao lưu rồi thay artifact và cần khởi động lại dịch vụ để nạp bản mới. Việc khởi động lại cần quyền quản trị theo quy định lab. Không commit manifest, log, nhãn, model hoặc kết quả thử nghiệm lên GitHub. Báo cáo phải phân biệt rõ số lượt thao tác với số cửa sổ trượt có nhãn Human; các cửa sổ có thể chồng lấn hoặc chứa nhiều kịch bản.
+
+## 11. Tên minh chứng và lệnh đối chiếu báo cáo
+
+Các tệp kết quả dùng trong báo cáo có bản sao tên ngắn như `heldout_metrics.json`, `scenario_coverage.json`, `normal_split_summary.json` và bảng dự đoán theo `window_id`. Bản gốc đã khóa vẫn giữ nguyên đường dẫn và SHA-256 trong `deployment.json`. Quy tắc đặt tên, bảng nguồn gốc dữ liệu và lệnh chụp minh chứng cho từng mục 3.1–3.8 nằm trong [tools/report_evidence/README.md](tools/report_evidence/README.md). Script trong thư mục này chỉ xuất bản sao và bảng tổng hợp; các file sinh ra được loại khỏi Git.

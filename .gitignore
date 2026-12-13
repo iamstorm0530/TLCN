@@ -74,6 +74,10 @@ monitor/runtime/grafana/plugins/*
 *.zip
 *.qi
 
+# Generated report evidence must stay outside Git.
+tools/report_evidence/nguon/
+tools/report_evidence/bang/
+
 # Local editor and system files
 .DS_Store
 Thumbs.db
