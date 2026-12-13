@@ -9,6 +9,8 @@ Các bản dễ đọc nằm tại `~/tlcn/report_evidence/2026-12-09/` trên Mo
 | Tên dùng trong báo cáo | Nội dung |
 | --- | --- |
 | `pilot_summary.json` | Đợt pilot, 24 cửa sổ ứng viên và 19 cửa sổ validation |
+| `pilot_validation_summary.json` | Bản tên trình bày của pilot, không chứa ngày trong đường dẫn `~/tlcn/report_evidence/pilot_validation_summary.json`; SHA-256 trùng `pilot_summary.json` |
+| `pilot_split_manifest.json` | Quy tắc chọn Normal trước chiến dịch và chống trùng/chồng lấn giữa train–validation |
 | `normal_review_freeze.json` | Biên nhận 5.000 nhãn Normal đã duyệt |
 | `normal_split_summary.json` | Loại chồng lấn và chia 1.765/378/379 |
 | `auth_review_61_freeze.json` | Gói xác thực 61 cửa sổ, 45 Normal |
@@ -16,6 +18,7 @@ Các bản dễ đọc nằm tại `~/tlcn/report_evidence/2026-12-09/` trên Mo
 | `focused_training_summary.json` | Mô hình 6 đặc trưng, 317 fit và 69 calibration |
 | `model_lock.json` | Thời điểm khóa và SHA-256 model |
 | `scenario_coverage.json` | 50 lượt S1–S5 và 23 cửa sổ ứng viên của đợt mới |
+| `scenario_run_coverage.jsonl` | Số lượt và số bản ghi log khớp theo từng S1–S5; bản sao nguyên vẹn của `coverage.jsonl` |
 | `human_review_freeze.json` | 23 nhãn Human độc lập: 15 bất thường, 8 Normal |
 | `heldout_metrics.json` | Kết quả nghiệm thu; bản tên ngắn của `final_20261209_A_metrics.json` |
 | `heldout_predictions.csv` | Từng window_id và dự đoán, xuất lại từ model/nhãn đã khóa |
@@ -77,8 +80,11 @@ E=report_evidence/2026-12-09
 date -u '+%Y-%m-%dT%H:%M:%SZ'
 jq '{campaign,total_runs,runs_with_matching_events,validation_candidate_windows,
      validation_windows,validation_anomaly,validation_normal,train_windows}' "$E/pilot_summary.json"
+jq '{train_windows,validation_candidate_windows,validation_windows,validation_normal,validation_anomaly,train_only_scaler,disjoint_event_ids,chronological_splits}' report_evidence/pilot_validation_summary.json
+jq '{normal_selection,purge_rule,label_status}' report_evidence/pilot_split_manifest.json
 jq '{campaign,manifest_runs,scenario_runs,all_runs_have_matching_log,
      candidate_windows,capture_start_utc,capture_end_utc}' "$E/scenario_coverage.json"
+jq -s 'group_by(.scenario) | map({scenario:.[0].scenario,runs:length,matching_runs:(map(select(.matching_events > 0 and .execution_pass == true))|length),matching_events:(map(.matching_events)|add)})' "$E/scenario_run_coverage.jsonl"
 jq '{campaign,window_count,human_labels}' "$E/heldout_metrics.json"
 ```
 
