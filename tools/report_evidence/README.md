@@ -252,4 +252,4 @@ cd ~/tlcn
   --output report_evidence/2026-12-09/third_review/kappa.json
 ```
 
-Chỉ công bố Cohen's kappa sau khi có nhãn độc lập thực tế. `log_evidence.html` chứa log gốc và không được đưa vào Git.
+Đợt rà soát thứ ba đã được người dùng xác nhận là đánh giá mù và công cụ đã chấm xong; các số tổng hợp, điều kiện diễn giải và bảng đồng thuận nằm trong [KET_QUA_BO_SUNG.md](KET_QUA_BO_SUNG.md). Tệp nhãn theo từng cửa sổ, `kappa.json` và `log_evidence.html` được giữ ngoài Git.
