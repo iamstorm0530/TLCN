@@ -10,13 +10,27 @@ path = Path(__file__).with_name('check_parsed.py')
 spec = importlib.util.spec_from_file_location('check_parsed', path)
 module = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(module)
-BASE = Path(__file__).resolve().parents[1]
-
 class ValidatorTests(unittest.TestCase):
     def setUp(self):
         self.temp = tempfile.TemporaryDirectory()
         self.addCleanup(self.temp.cleanup)
-        self.event = json.loads((BASE / 'data/parsed/all_events.jsonl').read_text().splitlines()[0])
+        self.event = {
+            'event_id': 'a' * 64,
+            'event_time': '2026-10-25T00:00:00Z',
+            'receive_time': '2026-10-25T00:00:01Z',
+            'host': 'test-host',
+            'source_type': 'ssh',
+            'facility': 'auth',
+            'severity': 'info',
+            'process': 'sshd',
+            'pid': 123,
+            'user': 'test-user',
+            'src_ip': '192.0.2.1',
+            'event_type': 'ssh_login',
+            'outcome': 'failure',
+            'message_template': 'Failed password',
+            'raw_message': 'Synthetic test event',
+        }
 
     def write(self, name, items):
         path = Path(self.temp.name) / name

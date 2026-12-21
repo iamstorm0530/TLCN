@@ -20,7 +20,7 @@ sys.path.insert(0, str(ROOT / "runtime"))
 from models import predict  # noqa: E402
 
 from lock_candidate import verify  # noqa: E402
-from score_locked_final import frozen, sha256  # noqa: E402
+from score_locked_heldout import frozen, sha256  # noqa: E402
 
 
 def main() -> None:

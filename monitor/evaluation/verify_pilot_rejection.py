@@ -8,7 +8,7 @@ from pathlib import Path
 
 root = Path(__file__).resolve().parents[1] / "runtime"
 pilot = root / "results" / "PILOT_20261025_FINAL"
-with tempfile.TemporaryDirectory(prefix="tlcn-final-gate-") as temp_name:
+with tempfile.TemporaryDirectory(prefix="tlcn-pilot-gate-") as temp_name:
     temp = Path(temp_name)
     windows = pilot / "windows.jsonl"
     labels = pilot / "labels.jsonl"

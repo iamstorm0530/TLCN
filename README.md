@@ -4,6 +4,8 @@
 
 README này hướng dẫn sử dụng **bản mã nguồn đã tách khỏi ba máy ảo**. Repository không chứa log gốc, chứng thư, khóa API, mật khẩu, nhãn đánh giá hoặc mô hình đã huấn luyện. Vì vậy có thể đọc mã và chạy kiểm thử nguồn trên Codex Cloud, nhưng không thể dựng lại toàn bộ kết quả lab chỉ bằng lệnh `git clone`.
 
+Tên script dùng `pilot` cho bước phát triển, `heldout` cho gói kiểm thử sau khóa mô hình và `active` cho trạng thái đang vận hành. Mã chiến dịch `FINAL_...` trong manifest, receipt và đường dẫn minh chứng lịch sử vẫn được giữ nguyên để các checksum và tham chiếu đã khóa không bị sai. Các lệnh dùng tên script mới trong README áp dụng sau khi đồng bộ bản mã nguồn này lên máy ảo; việc cập nhật GitHub không tự thay đổi file đang chạy trên máy ảo.
+
 ## 1. Đề tài giải quyết việc gì?
 
 Các log bảo mật thường là từng dòng riêng lẻ. Một chuỗi đăng nhập SSH thất bại, một lệnh `sudo` bị từ chối hoặc sự cố dịch vụ sẽ rõ nghĩa hơn khi được xem cùng máy chủ và cùng khoảng thời gian. Hệ thống gom sự kiện theo **cửa sổ 60 giây, trượt mỗi 30 giây**, rồi trích xuất đặc trưng như số lần xác thực thất bại, tài khoản/IP mới, hoạt động `sudo`, trạng thái dịch vụ và nhịp phát sinh log. Hai cửa sổ liền nhau có thể chứa cùng một sự kiện; không được xem chúng là hai lần tấn công độc lập.
@@ -90,7 +92,7 @@ Với model Human đã kích hoạt, lệnh dưới đây chỉ đọc receipt, 
 
 ```bash
 cd ~/tlcn
-.venv/bin/python evaluation/check_final_live.py
+.venv/bin/python evaluation/check_active_deployment.py
 ```
 
 Nếu cần kiểm tra kênh thu log, trên Ubuntu Server kiểm tra `rsyslog`; trên Monitoring Server kiểm tra cổng nhận TLS và file collector:
@@ -132,7 +134,7 @@ Chạy tại `~/tlcn/runtime`:
 | `monitor/runtime/check_stack.py`, `show.py`, `show_window.py` | Kiểm tra stack, tóm tắt pilot/live và soi một `window_id` | `check_stack.py` cần Grafana/Loki và ghi file kết quả trên VM |
 | `monitor/runtime/build_business_dashboard.py`, `build_window_drilldown.py`, `deploy_dashboard_chat.py` | Tạo và cập nhật JSON dashboard hoặc cấu hình plugin khi thay giao diện | Chỉ dùng khi triển khai thay đổi giao diện đã kiểm tra, không phải thao tác xem dashboard hằng ngày |
 | `monitor/runtime/review_learning.py`, `alert_notifier.py` | Huấn luyện ứng viên xếp hạng từ review; gửi thông báo từ cảnh báo mới | Xem các mục 6 và 8; không sửa dự đoán gốc |
-| `monitor/runtime/audit_final.py`, `smoke_latency.py` | Tạo bằng chứng kiểm thử và đo smoke theo đầu vào đã chuẩn bị | Đọc điều kiện của từng script; tên `audit_final` không tự biến pilot thành final test |
+| `monitor/runtime/audit_pilot_runtime.py`, `smoke_latency.py` | Tạo bằng chứng kiểm thử pilot và đo smoke theo đầu vào đã chuẩn bị | Kết quả pilot không phải kiểm thử độc lập sau khóa mô hình |
 
 Ví dụ cú pháp cho pipeline file độc lập, chạy tại `~/tlcn` **sau khi đặt `INPUT_LOG` tới file SSH được phép sử dụng**:
 
@@ -187,7 +189,7 @@ wc -l data/dataset/normal/{parsed,windows,features}/N001.jsonl
 .venv/bin/python tests/check_parsed.py data/dataset/normal/parsed/N001.jsonl
 ```
 
-Các kết quả `validation_metrics` dùng chính tập validation để chọn tham số/ngưỡng nên chỉ là **pilot validation**. `monitor/runtime/evaluate.py` chỉ chấp nhận tập test đã đóng băng bằng SHA-256, nhãn có `review_status=reviewed_by_independent_member`, người duyệt và dữ liệu không giao thoa event/time với train/validation. Lệnh `monitor/evaluation/verify_final_gate.py` kiểm tra pilot chưa duyệt bị từ chối; nó cần dữ liệu pilot ngoài Git. Không gọi tập pilot là final test chỉ vì có F1 cao.
+Các kết quả `validation_metrics` dùng chính tập validation để chọn tham số/ngưỡng nên chỉ là **pilot validation**. `monitor/runtime/evaluate.py` chỉ chấp nhận tập test đã đóng băng bằng SHA-256, nhãn có `review_status=reviewed_by_independent_member`, người duyệt và dữ liệu không giao thoa event/time với train/validation. Lệnh `monitor/evaluation/verify_pilot_rejection.py` kiểm tra pilot chưa duyệt bị từ chối; nó cần dữ liệu pilot ngoài Git. Không gọi tập pilot là kiểm thử độc lập chỉ vì có F1 cao.
 
 ### Tạo gói ứng viên Normal để duyệt
 
@@ -285,7 +287,7 @@ Khi chiến dịch mới đã có `windows.jsonl`, `labels.jsonl` được ngư�
 ```bash
 cd ~/tlcn/evaluation
 CANDIDATE="$HOME/tlcn/runtime/learning/normal_5000_candidates/MA_UNG_VIEN"
-TEST="$HOME/tlcn/evaluation/final_test/MA_CHIEN_DICH"
+TEST="$HOME/tlcn/evaluation/heldout_test/MA_CHIEN_DICH"
 ../.venv/bin/python evaluate_normal_shadow.py \
   --model "$CANDIDATE/models.joblib" \
   --candidate-summary "$CANDIDATE/summary.json" \
@@ -301,16 +303,16 @@ Chỉ báo cáo chỉ số riêng S1–S5 nếu tệp nhãn Human có trường 
 ```bash
 cd ~/tlcn/evaluation
 CAMPAIGN=MA_CHIEN_DICH
-../.venv/bin/python prepare_final_review.py --campaign "$CAMPAIGN" --repeats 10 \
+../.venv/bin/python prepare_heldout_review.py --campaign "$CAMPAIGN" --repeats 10 \
   --attacker-manifest "../runtime/manifests/attacker/$CAMPAIGN" \
   --server-manifest "../runtime/manifests/server/$CAMPAIGN" \
-  --output "../runtime/review_packets/final_candidate_$CAMPAIGN"
-../.venv/bin/python probe_final_candidate.py \
-  --packet "../runtime/review_packets/final_candidate_$CAMPAIGN" \
+  --output "../runtime/review_packets/heldout_candidate_$CAMPAIGN"
+../.venv/bin/python probe_heldout_candidate.py \
+  --packet "../runtime/review_packets/heldout_candidate_$CAMPAIGN" \
   --shadow "../runtime/learning/normal_5000_candidates/MA_UNG_VIEN/models.joblib"
 ```
 
-`review_template.csv` được để trống ở các cột Human. Sau khi người độc lập đối chiếu toàn bộ log và manifest, lưu bảng đã điền thành một tệp riêng, rồi mới chạy `freeze_final_review.py --packet ... --review ... --output ...`. Công cụ từ chối dòng thiếu nhãn, tên người duyệt, lý do hoặc trạng thái độc lập. `probe_final_candidate.py` chỉ đếm cờ trên nhãn **gợi ý** để ưu tiên rà soát, không tính chỉ số nghiệm thu.
+`review_template.csv` được để trống ở các cột Human. Sau khi người độc lập đối chiếu toàn bộ log và manifest, lưu bảng đã điền thành một tệp riêng, rồi mới chạy `freeze_heldout_review.py --packet ... --review ... --output ...`. Công cụ từ chối dòng thiếu nhãn, tên người duyệt, lý do hoặc trạng thái độc lập. `probe_heldout_candidate.py` chỉ đếm cờ trên nhãn **gợi ý** để ưu tiên rà soát, không tính chỉ số nghiệm thu.
 
 `monitor/evaluation/build_review_packet.py` tạo gói bằng chứng pilot và template review từ campaign đã có `windows.jsonl`, `labels.jsonl` và `review.csv`. Ví dụ cú pháp, chỉ chạy khi đã có các file đầu vào:
 
@@ -399,7 +401,7 @@ cd ~/tlcn
 sha256sum runtime/active/models.joblib
 ```
 
-Chiến dịch `FINAL_20261209_FOCUSED_A` chạy 10 lượt mỗi S1–S5 sau thời điểm khóa. Chỉ khi đủ 50 manifest có log thực nhận mới chạy `prepare_final_review.py` để xuất cửa sổ và `review_template.csv`. Ái Trân/Bảo Trân phải đọc log gốc và tự ghi nhãn, tên, lý do, trạng thái `reviewed_by_independent_member` vào từng cửa sổ. `freeze_final_review.py` kiểm tra đủ dòng và giữ checksum. `score_locked_final.py` từ chối test trước thời điểm khóa, model bị thay đổi, thiếu nhãn Human hoặc trùng event ID với các gói phát triển. Ngưỡng quyết định đã công bố: Recall ≥ 0,8, F1 ≥ 0,75, FPR ≤ 0,05 trên **hard voting** ở mức cửa sổ. Nếu không đạt, ghi kết quả không đạt; không chỉnh ngưỡng rồi chấm lại chính test này.
+Chiến dịch lịch sử `FINAL_20261209_FOCUSED_A` chạy 10 lượt mỗi S1–S5 sau thời điểm khóa. Chỉ khi đủ 50 manifest có log thực nhận mới chạy `prepare_heldout_review.py` để xuất cửa sổ và `review_template.csv`. Ái Trân/Bảo Trân phải đọc log gốc và tự ghi nhãn, tên, lý do, trạng thái `reviewed_by_independent_member` vào từng cửa sổ. `freeze_heldout_review.py` kiểm tra đủ dòng và giữ checksum. `score_locked_heldout.py` từ chối test trước thời điểm khóa, model bị thay đổi, thiếu nhãn Human hoặc trùng event ID với các gói phát triển. Ngưỡng quyết định đã công bố: Recall ≥ 0,8, F1 ≥ 0,75, FPR ≤ 0,05 trên **hard voting** ở mức cửa sổ. Nếu không đạt, ghi kết quả không đạt; không chỉnh ngưỡng rồi chấm lại chính test này.
 
 Trong lab hiện tại, model được kích hoạt sau khi gói Human và phép chấm qua kiểm tra checksum. `runtime/active/deployment.json` ghi đường dẫn kết quả, checksum model, chính sách nhãn và quy tắc quyết định `hard_voting_two_of_three`. Detector lưu cả hard voting và soft voting để đối chiếu, nhưng notifier và danh sách AI dùng quyết định đã chọn của artifact mới. Bản model/receipt trước khi đổi được giữ trong `runtime/active/deployment_backups/` để khôi phục nếu cần. Có thể kiểm tra trạng thái bằng:
 
