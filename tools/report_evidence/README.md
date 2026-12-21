@@ -198,3 +198,58 @@ Script chỉ sao chép dữ liệu tổng hợp để dùng trong báo cáo và 
 $env:PYTHONIOENCODING = 'utf-8'
 python .\tools\report_evidence\build_report_tables.py
 ```
+
+## 8. Đo bổ sung trên model 6 đặc trưng đã khóa
+
+Các script dưới đây chỉ đọc model, gói nhãn và log trên Monitoring Server. Chúng tạo tệp tổng hợp mới trong `report_evidence/` và không đổi model đang chạy. Dùng đường dẫn đầu ra mới nếu đã chạy trước vì script từ chối ghi đè bằng chứng.
+
+```bash
+cd ~/tlcn
+jq '{fit_windows,calibration_windows,base_normal:.diagnostics.base_normal}' \
+  report_evidence/2026-12-09/focused_training_summary.json
+.venv/bin/python evaluation/report_seed_sensitivity.py \
+  --candidate runtime/learning/focused_candidates/20261209T063403Z-88195bbe \
+  --auth-frozen runtime/review_packets/normal_auth_candidate_20261207_A_v2/human_freeze_20261207 \
+  --supplement-frozen runtime/review_packets/normal_auth_candidate_20261207_B/human_freeze_20261207 \
+  --heldout-frozen runtime/review_packets/FINAL_20261209_FOCUSED_A_human_frozen \
+  --heldout-metrics report_evidence/2026-12-09/heldout_metrics.json \
+  --output report_evidence/2026-12-09/controlled_ablation_and_seeds.json
+```
+
+`controlled_ablation_and_seeds.json` ghi ablation 31/6 đặc trưng × Hard/Soft Voting trên cùng 317 cửa sổ fit, 69 cửa sổ calibration và 23 cửa sổ kiểm thử đã khóa. Nó còn ghi PR-AUC, ROC-AUC cho điểm liên tục và ba seed của Isolation Forest. Phép đối chứng 31 đặc trưng và đa seed là phân tích hậu nghiệm, không phải mô hình mới được nghiệm thu độc lập.
+
+```bash
+cd ~/tlcn
+.venv/bin/python evaluation/report_run_detection.py \
+  --candidate runtime/learning/focused_candidates/20261209T063403Z-88195bbe \
+  --packet runtime/review_packets/FINAL_20261209_FOCUSED_A_candidate \
+  --frozen runtime/review_packets/FINAL_20261209_FOCUSED_A_human_frozen \
+  --metrics report_evidence/2026-12-09/heldout_metrics.json \
+  --output-csv report_evidence/2026-12-09/run_detection.csv \
+  --output-json report_evidence/2026-12-09/run_detection.json
+jq '{reviewed_normal_windows,nonoverlapping_windows,split}' \
+  report_evidence/2026-12-09/normal_split_summary.json
+```
+
+`run_detection.csv` có một dòng cho mỗi lượt S1–S5. Chỉ số phát hiện là điểm **offline** của model đã khóa trên cửa sổ được chọn và có nhãn Human bất thường; nó không đo việc gửi email/thoại hoặc độ trễ live. Lượt có log gốc nhưng không có cửa sổ trong gói được tính là chưa phát hiện.
+
+## 9. Rà soát mù của người thứ ba
+
+```bash
+cd ~/tlcn
+.venv/bin/python evaluation/blind_review.py prepare \
+  --packet runtime/review_packets/FINAL_20261209_FOCUSED_A_candidate \
+  --output report_evidence/2026-12-09/third_review/review_template.csv
+```
+
+Chỉ cung cấp `third_review/review_template.csv` và `third_review/log_evidence.html` cho người thứ ba được phép xem log. Không cung cấp nhãn lần đầu, dự đoán model hoặc `heldout_metrics.json`. Người này tự điền đủ 23 dòng, giữ nguyên `window_id`, ghi tên thật, nhãn `0`/`1` và lý do dựa trên log. Sau khi nhận bản hoàn chỉnh:
+
+```bash
+cd ~/tlcn
+.venv/bin/python evaluation/blind_review.py score \
+  --frozen runtime/review_packets/FINAL_20261209_FOCUSED_A_human_frozen \
+  --third-review report_evidence/2026-12-09/third_review/review_completed.csv \
+  --output report_evidence/2026-12-09/third_review/kappa.json
+```
+
+Chỉ công bố Cohen's kappa sau khi có nhãn độc lập thực tế. `log_evidence.html` chứa log gốc và không được đưa vào Git.
